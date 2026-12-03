@@ -32,7 +32,11 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
  */
 class ExtConfTest extends FunctionalTestCase
 {
-    public ExtensionConfiguration|MockObject $extensionConfigurationMock;
+    public ExtensionConfiguration&MockObject $extensionConfigurationMock;
+
+    protected array $coreExtensionsToLoad = [
+        'filelist',
+    ];
 
     protected array $testExtensionsToLoad = [
         'jweiland/checkfaluploads',

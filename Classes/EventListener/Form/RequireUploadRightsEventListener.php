@@ -1,0 +1,301 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the package jweiland/checkfaluploads.
+ *
+ * For the full copyright and license information, please read the
+ * LICENSE file that was distributed with this source code.
+ */
+
+namespace JWeiland\Checkfaluploads\EventListener\Form;
+
+use TYPO3\CMS\Core\Attribute\AsEventListener;
+use TYPO3\CMS\Core\Http\UploadedFile;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Extbase\Validation\Validator\NotEmptyValidator;
+use TYPO3\CMS\Form\Domain\Model\FormElements\FileUpload;
+use TYPO3\CMS\Form\Domain\Model\FormElements\FormElementInterface;
+use TYPO3\CMS\Form\Domain\Model\FormElements\Page;
+use TYPO3\CMS\Form\Domain\Model\Renderable\RenderableInterface;
+use TYPO3\CMS\Form\Event\BeforeRenderableIsValidatedEvent;
+
+/**
+ * Add a dynamic validator to EXT:form: only accept an uploaded file, if the related upload rights checkbox is set.
+ *
+ * Replaces the former "afterSubmit" hook, which was removed with TYPO3 14 (#107568).
+ */
+final readonly class RequireUploadRightsEventListener
+{
+    #[AsEventListener(
+        identifier: 'checkfaluploads/form/require-upload-rights',
+    )]
+    public function __invoke(BeforeRenderableIsValidatedEvent $event): void
+    {
+        // The event is also dispatched once per page with value NULL. Only FileUpload elements are relevant.
+        if (!$event->renderable instanceof FileUpload) {
+            return;
+        }
+
+        $elementValue = $event->value;
+        if ($elementValue !== null && !is_array($elementValue) && !$elementValue instanceof UploadedFile) {
+            return;
+        }
+
+        $event->value = $this->updateElementValueOnError(
+            $elementValue,
+            $event->renderable,
+            $event->request->getArguments(),
+        );
+    }
+
+    /**
+     * Only a new upload (UploadedFile) requires the user-rights checkbox.
+     *
+     * Value shapes of a FileUpload element in TYPO3 14 (see UploadedResourceViewHelper and
+     * Extbase RequestBuilder, which merges uploaded files into the request arguments):
+     * - null: nothing uploaded
+     * - UploadedFile: a new single file upload
+     * - ['__submittedFiles' => [['submittedFile' => ['resourcePointer' => '...']], ...]]: no new upload, but files
+     *   which were already accepted before (form re-submitted after a validation error of another element, or a
+     *   record with an already assigned file)
+     * - [0 => UploadedFile, 1 => UploadedFile, '__submittedFiles' => [...]]: new files of a "multiple" upload,
+     *   optionally next to already accepted files
+     * - ['submittedFile' => ['resourcePointer' => '...']]: legacy shape of an already accepted file
+     *
+     * Already accepted files never require a new confirmation. If new files are not confirmed, only the new
+     * files are removed from the value, already accepted files are kept.
+     *
+     * @param array<mixed>|UploadedFile|null $elementValue
+     * @param array<string, mixed> $requestArguments
+     * @return array<mixed>|UploadedFile|null
+     */
+    private function updateElementValueOnError(
+        array|UploadedFile|null $elementValue,
+        FileUpload $fileUpload,
+        array $requestArguments,
+    ): array|UploadedFile|null {
+        // Early return, if no file was uploaded or the single upload has failed
+        if ($elementValue === null || ($elementValue instanceof UploadedFile && !$this->isSuccessfulUpload($elementValue))) {
+            return null;
+        }
+
+        // Early return, if no new file was uploaded. Keep already accepted files, drop everything else
+        if (is_array($elementValue) && !$this->containsNewUpload($elementValue)) {
+            return $this->hasAcceptedFiles($elementValue) ? $elementValue : null;
+        }
+
+        if ($this->isUploadConfirmed($fileUpload, $requestArguments)) {
+            return $elementValue;
+        }
+
+        // Checkbox isn't activated: Remove the new uploaded files from request, keep already accepted files
+        if (is_array($elementValue)) {
+            $acceptedFiles = $this->removeNewUploads($elementValue);
+
+            return $this->hasAcceptedFiles($acceptedFiles) ? $acceptedFiles : null;
+        }
+
+        return null;
+    }
+
+    /**
+     * Returns false and adds a NotEmpty validator to the related checkbox, if the checkbox is part of the request,
+     * but not activated.
+     *
+     * @param array<string, mixed> $requestArguments
+     */
+    private function isUploadConfirmed(FileUpload $fileUpload, array $requestArguments): bool
+    {
+        // There is no checkbox configured for user-rights
+        $relatedCheckboxForFileUpload = $this->getRelatedCheckboxElementForFileUpload($fileUpload);
+        if (!$relatedCheckboxForFileUpload instanceof FormElementInterface) {
+            return true;
+        }
+
+        // Checkbox for user-rights is already set or not in request
+        if (
+            !$this->isCheckboxElementPartOfRequest($relatedCheckboxForFileUpload->getIdentifier(), $requestArguments)
+            || $this->isCheckboxElementActivated($relatedCheckboxForFileUpload->getIdentifier(), $requestArguments)
+        ) {
+            return true;
+        }
+
+        // Checkbox isn't activated: Add NotEmpty validator to inform the user
+        $relatedCheckboxForFileUpload->addValidator(
+            $this->getNotEmptyValidator(),
+        );
+
+        return false;
+    }
+
+    private function getRelatedCheckboxElementForFileUpload(FileUpload $fileUpload): ?FormElementInterface
+    {
+        $page = $this->getPageElement($fileUpload);
+        if (!$page instanceof Page) {
+            return null;
+        }
+
+        $possibleCheckboxElements = $this->getCheckboxElementsByProperty('checkboxType', 'uploadRights', $page);
+
+        foreach ($possibleCheckboxElements as $possibleCheckboxElement) {
+            $elementProperties = $possibleCheckboxElement->getProperties();
+            if (!array_key_exists('referenceUploadIdentifier', $elementProperties)) {
+                continue;
+            }
+
+            if ($elementProperties['referenceUploadIdentifier'] === $fileUpload->getIdentifier()) {
+                return $possibleCheckboxElement;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * We need access to all elements of current view to access the related checkbox element of our FileUpload
+     * element. This is only possible on Page element as there is the property "renderables" which can access
+     * all available elements.
+     */
+    private function getPageElement(RenderableInterface $element): ?Page
+    {
+        $parentElement = $element->getParentRenderable();
+        if ($parentElement instanceof Page || $parentElement === null) {
+            return $parentElement;
+        }
+
+        return $this->getPageElement($parentElement);
+    }
+
+    private function isSuccessfulUpload(UploadedFile $uploadedFile): bool
+    {
+        return $uploadedFile->getError() === UPLOAD_ERR_OK;
+    }
+
+    /**
+     * @param array<mixed> $elementValue
+     */
+    private function containsNewUpload(array $elementValue): bool
+    {
+        foreach ($elementValue as $value) {
+            if ($value instanceof UploadedFile && $this->isSuccessfulUpload($value)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param array<mixed> $elementValue
+     * @return array<mixed>
+     */
+    private function removeNewUploads(array $elementValue): array
+    {
+        return array_filter(
+            $elementValue,
+            static fn(mixed $value): bool => !$value instanceof UploadedFile,
+        );
+    }
+
+    /**
+     * @param array<mixed> $elementValue
+     */
+    private function hasAcceptedFiles(array $elementValue): bool
+    {
+        // Legacy shape: ['submittedFile' => ['resourcePointer' => '...']]
+        if ($this->hasResourcePointer($elementValue)) {
+            return true;
+        }
+
+        // TYPO3 14 shape: ['__submittedFiles' => [['submittedFile' => ['resourcePointer' => '...']], ...]]
+        $submittedFiles = $elementValue['__submittedFiles'] ?? null;
+        if (!is_array($submittedFiles)) {
+            return false;
+        }
+
+        foreach ($submittedFiles as $submittedFile) {
+            if (is_array($submittedFile) && $this->hasResourcePointer($submittedFile)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param array<mixed> $value
+     */
+    private function hasResourcePointer(array $value): bool
+    {
+        $submittedFile = $value['submittedFile'] ?? null;
+        $resourcePointer = is_array($submittedFile) ? ($submittedFile['resourcePointer'] ?? '') : '';
+
+        return is_scalar($resourcePointer) && (string)$resourcePointer !== '';
+    }
+
+    /**
+     * @param array<string, mixed> $requestArguments
+     */
+    private function isCheckboxElementPartOfRequest(string $identifier, array $requestArguments): bool
+    {
+        return $this->hasArgument($identifier, $requestArguments);
+    }
+
+    /**
+     * @param array<string, mixed> $requestArguments
+     */
+    private function isCheckboxElementActivated(string $identifier, array $requestArguments): bool
+    {
+        return $this->isCheckboxElementPartOfRequest($identifier, $requestArguments)
+            && $this->getArgument($identifier, $requestArguments) === '1';
+    }
+
+    /**
+     * @return FormElementInterface[]
+     */
+    private function getCheckboxElementsByProperty(string $propertyName, string $value, Page $page): array
+    {
+        $checkboxElements = [];
+        foreach ($page->getElementsRecursively() as $element) {
+            if ($element->getType() !== 'Checkbox') {
+                continue;
+            }
+
+            $properties = $element->getProperties();
+            if (
+                array_key_exists($propertyName, $properties)
+                && $properties[$propertyName] === $value
+            ) {
+                $checkboxElements[] = $element;
+            }
+        }
+
+        return $checkboxElements;
+    }
+
+    /**
+     * @param array<string, mixed> $requestArguments
+     */
+    private function hasArgument(string $argument, array $requestArguments): bool
+    {
+        return array_key_exists($argument, $requestArguments)
+            && $requestArguments[$argument] !== null;
+    }
+
+    /**
+     * @param array<string, mixed> $requestArguments
+     */
+    private function getArgument(string $argument, array $requestArguments): mixed
+    {
+        return $this->hasArgument($argument, $requestArguments)
+            ? $requestArguments[$argument]
+            : '';
+    }
+
+    private function getNotEmptyValidator(): NotEmptyValidator
+    {
+        return GeneralUtility::makeInstance(NotEmptyValidator::class);
+    }
+}

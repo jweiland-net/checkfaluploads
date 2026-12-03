@@ -36,6 +36,9 @@ use TYPO3\CMS\Extbase\Validation\Validator\AbstractValidator;
  */
 final class CheckFalUploadValidator extends AbstractValidator
 {
+    /**
+     * @var array<string, array{0: mixed, 1: string, 2: string, 3?: bool}>
+     */
     protected $supportedOptions = [
         'propertyPath' => [null, 'Path in Extbase notation (divided by "."), without the plugin namespace, pointing to the array that holds the "rights" key, e.g. "topic.images"', 'string'],
         'fieldName' => ['rights', 'Key within the rights configuration array that must be set and not empty for the upload to be allowed. Configurable to avoid collisions with an unrelated field of the same name in a foreign form', 'string'],

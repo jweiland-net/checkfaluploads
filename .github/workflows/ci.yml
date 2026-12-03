@@ -34,6 +34,9 @@ jobs:
       - name: 'Composer normalize'
         run: Build/Scripts/runTests.sh -b podman -p ${{ matrix.php }} -s composerNormalize -n
 
+      - name: 'PHPStan'
+        run: Build/Scripts/runTests.sh -b podman -p ${{ matrix.php }} -s phpstan
+
       - name: 'CGL'
         if: ${{ matrix.php <= '8.3' }}
         run: Build/Scripts/runTests.sh -b podman -n -p ${{ matrix.php }} -s cgl

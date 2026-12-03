@@ -23,6 +23,10 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
  */
 class ImageRightsMessageViewHelperTest extends FunctionalTestCase
 {
+    protected array $coreExtensionsToLoad = [
+        'filelist',
+    ];
+
     protected array $testExtensionsToLoad = [
         'jweiland/checkfaluploads',
     ];

@@ -25,6 +25,10 @@ class MessageHelperTest extends FunctionalTestCase
 {
     protected MessageHelper $subject;
 
+    protected array $coreExtensionsToLoad = [
+        'filelist',
+    ];
+
     protected array $testExtensionsToLoad = [
         'jweiland/checkfaluploads',
     ];

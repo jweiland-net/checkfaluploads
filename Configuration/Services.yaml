@@ -6,11 +6,3 @@ services:
 
   JWeiland\Checkfaluploads\:
     resource: '../Classes/*'
-
-  # Called by GeneralUtility::makeInstance in EXT:form -> FormRuntime::mapAndValidatePage
-  JWeiland\Checkfaluploads\Hook\Form\DynamicUploadValidatorHook:
-    public: true
-
-  # Called by GeneralUtility::makeInstance in EXT:form -> AbstractFormFactory::triggerFormBuildingFinished
-  JWeiland\Checkfaluploads\Hook\Form\ReplacePlaceholderHook:
-    public: true

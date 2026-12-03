@@ -18,6 +18,7 @@ use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Http\UploadedFile;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
+use TYPO3\CMS\Extbase\Error\Error;
 use TYPO3\CMS\Extbase\Mvc\Request;
 use TYPO3\CMS\Extbase\Service\ExtensionService;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
@@ -27,6 +28,10 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
  */
 class CheckFalUploadValidatorTest extends FunctionalTestCase
 {
+    protected array $coreExtensionsToLoad = [
+        'filelist',
+    ];
+
     protected array $testExtensionsToLoad = [
         'jweiland/checkfaluploads',
     ];
@@ -93,7 +98,9 @@ class CheckFalUploadValidatorTest extends FunctionalTestCase
         $result = $this->subject->validate($this->createUploadedFileMock());
 
         self::assertTrue($result->hasErrors());
-        self::assertSame(1604050225, $result->getFirstError()->getCode());
+        $error = $result->getFirstError();
+        self::assertInstanceOf(Error::class, $error);
+        self::assertSame(1604050225, $error->getCode());
     }
 
     #[Test]
@@ -231,7 +238,9 @@ class CheckFalUploadValidatorTest extends FunctionalTestCase
         $result = $subject->validate($this->createUploadedFileMock());
 
         self::assertTrue($result->hasErrors());
-        self::assertSame(1604050225, $result->getFirstError()->getCode());
+        $error = $result->getFirstError();
+        self::assertInstanceOf(Error::class, $error);
+        self::assertSame(1604050225, $error->getCode());
     }
 
     #[Test]
@@ -257,6 +266,9 @@ class CheckFalUploadValidatorTest extends FunctionalTestCase
         self::assertFalse($result->hasErrors());
     }
 
+    /**
+     * @param array<string, mixed> $parsedBody
+     */
     private function createRequestStub(array $parsedBody): Request
     {
         $requestStub = self::createStub(Request::class);

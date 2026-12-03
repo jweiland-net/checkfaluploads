@@ -27,6 +27,10 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
  */
 class FormEngineUploadRightsCheckMiddlewareTest extends FunctionalTestCase
 {
+    protected array $coreExtensionsToLoad = [
+        'filelist',
+    ];
+
     protected array $testExtensionsToLoad = [
         'jweiland/checkfaluploads',
     ];

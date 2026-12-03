@@ -73,12 +73,12 @@ Checkbox via YAML EXT:form
       identifier: image-1-userrights
       label: 'Upload Rights'
       properties:
-        # non-official property. Needed by DynamicUploadValidatorHook. Helps to identify the checkbox
+        # non-official property. Needed by RequireUploadRightsEventListener. Helps to identify the checkbox
         checkboxType: uploadRights
         # non-official property. Enter the identifier of the image/file upload
         referenceUploadIdentifier: image-1
       validators:
-      # Do not add NotEmpty validator. It will be added dynamically in DynamicUploadValidatorHook
+      # Do not add NotEmpty validator. It will be added dynamically by RequireUploadRightsEventListener
 
 CheckFalUploadValidator
 =======================

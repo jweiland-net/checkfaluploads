@@ -25,7 +25,6 @@ use TYPO3\CMS\Core\Resource\Exception\InsufficientUserPermissionsException;
 use TYPO3\CMS\Core\Resource\FileInterface;
 use TYPO3\CMS\Core\Resource\Folder;
 use TYPO3\CMS\Core\Resource\ResourceStorage;
-use TYPO3\CMS\Core\Utility\File\ExtendedFileUtility;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 /**
@@ -33,6 +32,10 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
  */
 class UserMarkedCheckboxForRightsEventListenerTest extends FunctionalTestCase
 {
+    protected array $coreExtensionsToLoad = [
+        'filelist',
+    ];
+
     protected array $testExtensionsToLoad = [
         'jweiland/checkfaluploads',
     ];
@@ -105,10 +108,39 @@ class UserMarkedCheckboxForRightsEventListenerTest extends FunctionalTestCase
         );
     }
 
+    #[Test]
+    public function checkForReplacedFileOnReplaceModalRouteThrowsExceptionWithoutRights(): void
+    {
+        $this->expectException(InsufficientUserPermissionsException::class);
+
+        // TYPO3 14 replaces files via the "resource_replace" AJAX route (File List "Replace" modal)
+        $this->setRequestWithRoute('ajax_resource_replace');
+
+        $this->createSubject(new ExtConf())->checkForReplacedFile($this->createFileReplacedEvent());
+    }
+
+    #[Test]
+    public function checkForReplacedFileOnReplaceModalRouteAcceptsConfirmedRights(): void
+    {
+        // file-replace-rights-check.js adds the "userHasRights" checkbox to the replace modal form
+        $this->setRequestWithRoute('ajax_resource_replace', ['userHasRights' => '1']);
+
+        $this->createSubject(new ExtConf())->checkForReplacedFile($this->createFileReplacedEvent());
+
+        self::addToAssertionCount(1);
+    }
+
+    private function createFileReplacedEvent(): BeforeFileReplacedEvent
+    {
+        $file = $this->createMock(FileInterface::class);
+        $file->method('getName')->willReturn('image.jpg');
+
+        return new BeforeFileReplacedEvent($file, '/tmp/image.jpg');
+    }
+
     private function createSubject(ExtConf $extConf): UserMarkedCheckboxForRightsEventListener
     {
         return new UserMarkedCheckboxForRightsEventListener(
-            $this->createMock(ExtendedFileUtility::class),
             $this->createMock(MessageHelper::class),
             $extConf,
         );
@@ -125,11 +157,14 @@ class UserMarkedCheckboxForRightsEventListenerTest extends FunctionalTestCase
         );
     }
 
-    private function setRequestWithRoute(?string $routeIdentifier): void
+    /**
+     * @param array<string, string> $parsedBody
+     */
+    private function setRequestWithRoute(?string $routeIdentifier, array $parsedBody = []): void
     {
         $request = (new ServerRequest())
             ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_BE)
-            ->withParsedBody([]);
+            ->withParsedBody($parsedBody);
 
         if ($routeIdentifier !== null) {
             $request = $request->withAttribute('route', new Route('/some/path', ['_identifier' => $routeIdentifier]));

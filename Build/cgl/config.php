@@ -187,8 +187,8 @@ return (new \PhpCsFixer\Config())
         (new PhpCsFixer\Finder())
             ->ignoreVCSIgnored(true)
             ->in(__DIR__ . '/../../')
-            ->exclude(__DIR__ . '/../../.Build')
-            ->exclude(__DIR__ . '/../../var'),
+            // Paths are relative to the in() directory
+            ->exclude(['.Build', 'var']),
     )
     ->setRiskyAllowed(true)
     ->setRules($mergedRules);
