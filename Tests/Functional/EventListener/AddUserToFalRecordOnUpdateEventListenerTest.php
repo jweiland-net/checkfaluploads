@@ -115,7 +115,7 @@ class AddUserToFalRecordOnUpdateEventListenerTest extends FunctionalTestCase
         $GLOBALS['TYPO3_REQUEST'] = (new ServerRequest())
             ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE);
 
-        $frontendUser = $this->createMock(FrontendUserAuthentication::class);
+        $frontendUser = self::createStub(FrontendUserAuthentication::class);
         $frontendUser->user = ['uid' => $userId];
 
         $context = new Context();
@@ -131,7 +131,7 @@ class AddUserToFalRecordOnUpdateEventListenerTest extends FunctionalTestCase
                 'identifier' => '/image.jpg',
                 'name' => 'image.jpg',
             ],
-            $this->createMock(ResourceStorage::class),
+            self::createStub(ResourceStorage::class),
         );
 
         return new AfterFileUpdatedInIndexEvent($file, ['uid' => 1], []);

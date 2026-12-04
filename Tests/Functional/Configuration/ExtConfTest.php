@@ -13,7 +13,6 @@ namespace JWeiland\Checkfaluploads\Tests\Functional\Configuration;
 
 use JWeiland\Checkfaluploads\Configuration\ExtConf;
 use PHPUnit\Framework\Attributes\Test;
-use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Configuration\Exception\ExtensionConfigurationExtensionNotConfiguredException;
 use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
@@ -32,8 +31,6 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
  */
 class ExtConfTest extends FunctionalTestCase
 {
-    public ExtensionConfiguration&MockObject $extensionConfigurationMock;
-
     protected array $coreExtensionsToLoad = [
         'filelist',
     ];
@@ -47,17 +44,6 @@ class ExtConfTest extends FunctionalTestCase
         parent::setUp();
 
         $GLOBALS['LANG'] = GeneralUtility::makeInstance(LanguageServiceFactory::class)->create('default');
-
-        $this->extensionConfigurationMock = $this->createMock(ExtensionConfiguration::class);
-    }
-
-    protected function tearDown(): void
-    {
-        unset(
-            $this->extensionConfigurationMock,
-        );
-
-        parent::tearDown();
     }
 
     #[Test]
@@ -85,7 +71,8 @@ class ExtConfTest extends FunctionalTestCase
     #[Test]
     public function createMapsOwnerFromExtensionConfiguration(): void
     {
-        $this->extensionConfigurationMock
+        $extensionConfigurationMock = $this->createMock(ExtensionConfiguration::class);
+        $extensionConfigurationMock
             ->expects($this->once())
             ->method('get')
             ->with('checkfaluploads')
@@ -93,7 +80,7 @@ class ExtConfTest extends FunctionalTestCase
                 'owner' => 'foo bar',
             ]);
 
-        $subject = ExtConf::create($this->extensionConfigurationMock);
+        $subject = ExtConf::create($extensionConfigurationMock);
 
         self::assertSame(
             'foo bar',
@@ -104,7 +91,8 @@ class ExtConfTest extends FunctionalTestCase
     #[Test]
     public function createTrimsOwnerFromExtensionConfiguration(): void
     {
-        $this->extensionConfigurationMock
+        $extensionConfigurationMock = $this->createMock(ExtensionConfiguration::class);
+        $extensionConfigurationMock
             ->expects($this->once())
             ->method('get')
             ->with('checkfaluploads')
@@ -112,7 +100,7 @@ class ExtConfTest extends FunctionalTestCase
                 'owner' => '  foo bar  ',
             ]);
 
-        $subject = ExtConf::create($this->extensionConfigurationMock);
+        $subject = ExtConf::create($extensionConfigurationMock);
 
         self::assertSame(
             'foo bar',
@@ -123,7 +111,8 @@ class ExtConfTest extends FunctionalTestCase
     #[Test]
     public function createFallsBackToPlaceholderWhenExtensionIsNotConfigured(): void
     {
-        $this->extensionConfigurationMock
+        $extensionConfigurationMock = $this->createMock(ExtensionConfiguration::class);
+        $extensionConfigurationMock
             ->expects($this->once())
             ->method('get')
             ->with('checkfaluploads')
@@ -131,7 +120,7 @@ class ExtConfTest extends FunctionalTestCase
                 new ExtensionConfigurationExtensionNotConfiguredException('not configured', 1788363531),
             );
 
-        $subject = ExtConf::create($this->extensionConfigurationMock);
+        $subject = ExtConf::create($extensionConfigurationMock);
 
         self::assertSame(
             '[Missing owner in ext settings of checkfaluploads]',
@@ -169,7 +158,8 @@ class ExtConfTest extends FunctionalTestCase
     #[Test]
     public function createMapsUploadRightsChecksAndUserIdStorageFromExtensionConfiguration(): void
     {
-        $this->extensionConfigurationMock
+        $extensionConfigurationMock = $this->createMock(ExtensionConfiguration::class);
+        $extensionConfigurationMock
             ->expects($this->once())
             ->method('get')
             ->with('checkfaluploads')
@@ -180,7 +170,7 @@ class ExtConfTest extends FunctionalTestCase
                 'storeFrontendUploaderUserId' => '0',
             ]);
 
-        $subject = ExtConf::create($this->extensionConfigurationMock);
+        $subject = ExtConf::create($extensionConfigurationMock);
 
         self::assertFalse($subject->isDragUploaderUploadRightsCheckEnabled());
         self::assertFalse($subject->isElementBrowserUploadRightsCheckEnabled());
@@ -191,7 +181,8 @@ class ExtConfTest extends FunctionalTestCase
     #[Test]
     public function createFallsBackToEnabledUploadRightsChecksAndUserIdStorageWhenExtensionIsNotConfigured(): void
     {
-        $this->extensionConfigurationMock
+        $extensionConfigurationMock = $this->createMock(ExtensionConfiguration::class);
+        $extensionConfigurationMock
             ->expects($this->once())
             ->method('get')
             ->with('checkfaluploads')
@@ -199,7 +190,7 @@ class ExtConfTest extends FunctionalTestCase
                 new ExtensionConfigurationExtensionNotConfiguredException('not configured', 1788363531),
             );
 
-        $subject = ExtConf::create($this->extensionConfigurationMock);
+        $subject = ExtConf::create($extensionConfigurationMock);
 
         self::assertTrue($subject->isDragUploaderUploadRightsCheckEnabled());
         self::assertTrue($subject->isElementBrowserUploadRightsCheckEnabled());

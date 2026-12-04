@@ -73,7 +73,7 @@ class DragUploaderRightsCheckMiddlewareTest extends FunctionalTestCase
         $pageRenderer = $this->createMock(PageRenderer::class);
         $pageRenderer->expects($this->never())->method('loadJavaScriptModule');
 
-        $module = $this->createMock(ModuleInterface::class);
+        $module = self::createStub(ModuleInterface::class);
         $module->method('getIdentifier')->willReturn('some_other_module');
 
         $request = (new ServerRequest())->withAttribute(
@@ -91,7 +91,7 @@ class DragUploaderRightsCheckMiddlewareTest extends FunctionalTestCase
 
     private function createRequestForMediaManagementModule(): ServerRequestInterface
     {
-        $module = $this->createMock(ModuleInterface::class);
+        $module = self::createStub(ModuleInterface::class);
         $module->method('getIdentifier')->willReturn('media_management');
 
         return (new ServerRequest())->withAttribute(
@@ -106,7 +106,7 @@ class DragUploaderRightsCheckMiddlewareTest extends FunctionalTestCase
         $handler
             ->expects($this->once())
             ->method('handle')
-            ->willReturn($this->createMock(ResponseInterface::class));
+            ->willReturn(self::createStub(ResponseInterface::class));
 
         return $handler;
     }

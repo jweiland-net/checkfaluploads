@@ -100,7 +100,7 @@ class UserMarkedCheckboxForRightsEventListenerTest extends FunctionalTestCase
 
         $this->setRequestWithRoute(null);
 
-        $file = $this->createMock(FileInterface::class);
+        $file = self::createStub(FileInterface::class);
         $file->method('getName')->willReturn('image.jpg');
 
         $this->createSubject(new ExtConf())->checkForReplacedFile(
@@ -132,7 +132,7 @@ class UserMarkedCheckboxForRightsEventListenerTest extends FunctionalTestCase
 
     private function createFileReplacedEvent(): BeforeFileReplacedEvent
     {
-        $file = $this->createMock(FileInterface::class);
+        $file = self::createStub(FileInterface::class);
         $file->method('getName')->willReturn('image.jpg');
 
         return new BeforeFileReplacedEvent($file, '/tmp/image.jpg');
@@ -141,7 +141,7 @@ class UserMarkedCheckboxForRightsEventListenerTest extends FunctionalTestCase
     private function createSubject(ExtConf $extConf): UserMarkedCheckboxForRightsEventListener
     {
         return new UserMarkedCheckboxForRightsEventListener(
-            $this->createMock(MessageHelper::class),
+            self::createStub(MessageHelper::class),
             $extConf,
         );
     }
@@ -151,9 +151,9 @@ class UserMarkedCheckboxForRightsEventListenerTest extends FunctionalTestCase
         return new BeforeFileAddedEvent(
             'image.jpg',
             '/tmp/image.jpg',
-            $this->createMock(Folder::class),
-            $this->createMock(ResourceStorage::class),
-            $this->createMock(DriverInterface::class),
+            self::createStub(Folder::class),
+            self::createStub(ResourceStorage::class),
+            self::createStub(DriverInterface::class),
         );
     }
 

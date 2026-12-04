@@ -76,7 +76,7 @@ class CheckFalUploadValidatorTest extends FunctionalTestCase
             ],
         ]));
 
-        $result = $this->subject->validate($this->createUploadedFileMock());
+        $result = $this->subject->validate($this->createUploadedFileStub());
 
         self::assertFalse($result->hasErrors());
     }
@@ -95,7 +95,7 @@ class CheckFalUploadValidatorTest extends FunctionalTestCase
             ],
         ]));
 
-        $result = $this->subject->validate($this->createUploadedFileMock());
+        $result = $this->subject->validate($this->createUploadedFileStub());
 
         self::assertTrue($result->hasErrors());
         $error = $result->getFirstError();
@@ -122,7 +122,7 @@ class CheckFalUploadValidatorTest extends FunctionalTestCase
             ],
         ]));
 
-        $result = $this->subject->validate($this->createUploadedFileMock());
+        $result = $this->subject->validate($this->createUploadedFileStub());
 
         self::assertFalse($result->hasErrors());
     }
@@ -159,7 +159,7 @@ class CheckFalUploadValidatorTest extends FunctionalTestCase
         self::expectException(\InvalidArgumentException::class);
         self::expectExceptionCode(1788269828);
 
-        $this->subject->validate($this->createUploadedFileMock());
+        $this->subject->validate($this->createUploadedFileStub());
     }
 
     #[Test]
@@ -174,7 +174,7 @@ class CheckFalUploadValidatorTest extends FunctionalTestCase
             ],
         ]));
 
-        $result = $this->subject->validate($this->createUploadedFileMock());
+        $result = $this->subject->validate($this->createUploadedFileStub());
 
         self::assertFalse($result->hasErrors());
     }
@@ -193,7 +193,7 @@ class CheckFalUploadValidatorTest extends FunctionalTestCase
             ],
         ]));
 
-        $result = $this->subject->validate($this->createUploadedFileMock());
+        $result = $this->subject->validate($this->createUploadedFileStub());
 
         self::assertFalse($result->hasErrors());
     }
@@ -207,7 +207,7 @@ class CheckFalUploadValidatorTest extends FunctionalTestCase
         self::expectException(\InvalidArgumentException::class);
         self::expectExceptionCode(1788270484);
 
-        $this->subject->validate($this->createUploadedFileMock());
+        $this->subject->validate($this->createUploadedFileStub());
     }
 
     #[Test]
@@ -235,7 +235,7 @@ class CheckFalUploadValidatorTest extends FunctionalTestCase
             ],
         ]));
 
-        $result = $subject->validate($this->createUploadedFileMock());
+        $result = $subject->validate($this->createUploadedFileStub());
 
         self::assertTrue($result->hasErrors());
         $error = $result->getFirstError();
@@ -261,7 +261,7 @@ class CheckFalUploadValidatorTest extends FunctionalTestCase
             ],
         ]));
 
-        $result = $subject->validate($this->createUploadedFileMock());
+        $result = $subject->validate($this->createUploadedFileStub());
 
         self::assertFalse($result->hasErrors());
     }
@@ -279,12 +279,12 @@ class CheckFalUploadValidatorTest extends FunctionalTestCase
         return $requestStub;
     }
 
-    private function createUploadedFileMock(): UploadedFile
+    private function createUploadedFileStub(): UploadedFile
     {
-        $uploadedFileMock = self::createMock(UploadedFile::class);
-        $uploadedFileMock->method('getError')->willReturn(UPLOAD_ERR_OK);
-        $uploadedFileMock->method('getSize')->willReturn(100);
+        $uploadedFileStub = self::createStub(UploadedFile::class);
+        $uploadedFileStub->method('getError')->willReturn(UPLOAD_ERR_OK);
+        $uploadedFileStub->method('getSize')->willReturn(100);
 
-        return $uploadedFileMock;
+        return $uploadedFileStub;
     }
 }

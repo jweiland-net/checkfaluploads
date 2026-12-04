@@ -113,7 +113,7 @@ class AddUserToFalRecordOnCreationEventListenerTest extends FunctionalTestCase
         $GLOBALS['TYPO3_REQUEST'] = (new ServerRequest())
             ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE);
 
-        $frontendUser = $this->createMock(FrontendUserAuthentication::class);
+        $frontendUser = self::createStub(FrontendUserAuthentication::class);
         $frontendUser->user = ['uid' => $userId];
 
         $context = new Context();
