@@ -20,8 +20,10 @@ use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Resource\Event\BeforeFileAddedEvent;
 use TYPO3\CMS\Core\Resource\Event\BeforeFileReplacedEvent;
 use TYPO3\CMS\Core\Resource\Exception\InsufficientUserPermissionsException;
+use TYPO3\CMS\Core\SysLog\Action\File as SystemLogFileAction;
+use TYPO3\CMS\Core\SysLog\Error as SystemLogErrorClassification;
+use TYPO3\CMS\Core\SysLog\Type as SystemLogType;
 use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
-use TYPO3\CMS\Core\Utility\File\ExtendedFileUtility;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
 
@@ -36,7 +38,6 @@ final readonly class UserMarkedCheckboxForRightsEventListener
     private const ELEMENT_BROWSER_ROUTE_IDENTIFIER = 'tce_file';
 
     public function __construct(
-        private ExtendedFileUtility $extendedFileUtility,
         private MessageHelper $messageHelper,
         private ExtConf $extConf,
     ) {}
@@ -55,20 +56,8 @@ final readonly class UserMarkedCheckboxForRightsEventListener
         // Documentation/Developer/Index.rst.
         if ($this->isBackendRequest() && $this->isUploadRightsCheckEnabledForCurrentRoute()) {
             $fileParts = GeneralUtility::split_fileref($event->getFileName());
-            if (!in_array($fileParts['fileext'], ['youtube', 'vimeo'], true)) {
-                $userHasRights = (bool)($this->getTypo3Request()->getParsedBody()['userHasRights'] ?? 0);
-                if ($userHasRights === false) {
-                    $message = LocalizationUtility::translate(
-                        'error.uploadFile.missingRights',
-                        'Checkfaluploads',
-                    );
-
-                    $this->getBackendUserAuthentication()->writeLog(2, 1, 1, 105, $message, []);
-
-                    $this->messageHelper->addFlashMessage($message, '', ContextualFeedbackSeverity::ERROR);
-
-                    throw new InsufficientUserPermissionsException($message, 1396626278);
-                }
+            if (!in_array($fileParts['fileext'], ['youtube', 'vimeo'], true) && !$this->hasUserConfirmedRights()) {
+                $this->rejectUpload();
             }
         }
     }
@@ -87,22 +76,38 @@ final readonly class UserMarkedCheckboxForRightsEventListener
         // Documentation/Developer/Index.rst.
         if ($this->isBackendRequest() && $this->isUploadRightsCheckEnabledForCurrentRoute()) {
             $fileParts = GeneralUtility::split_fileref($event->getFile()->getName());
-            if (!in_array($fileParts['fileext'], ['youtube', 'vimeo'], true)) {
-                $userHasRights = (bool)($this->getTypo3Request()->getParsedBody()['userHasRights'] ?? false);
-                if ($userHasRights === false) {
-                    $message = LocalizationUtility::translate(
-                        'error.uploadFile.missingRights',
-                        'Checkfaluploads',
-                    );
-
-                    $this->getBackendUserAuthentication()->writeLog(2, 1, 1, 105, $message, []);
-
-                    $this->messageHelper->addFlashMessage($message, '', ContextualFeedbackSeverity::ERROR);
-
-                    throw new InsufficientUserPermissionsException($message, 1396626278);
-                }
+            if (!in_array($fileParts['fileext'], ['youtube', 'vimeo'], true) && !$this->hasUserConfirmedRights()) {
+                $this->rejectUpload();
             }
         }
+    }
+
+    private function hasUserConfirmedRights(): bool
+    {
+        $parsedBody = $this->getTypo3Request()?->getParsedBody();
+
+        return is_array($parsedBody) && (bool)($parsedBody['userHasRights'] ?? false);
+    }
+
+    /**
+     * @throws InsufficientUserPermissionsException
+     */
+    private function rejectUpload(): never
+    {
+        $message = LocalizationUtility::translate('error.uploadFile.missingRights', 'Checkfaluploads') ?? '';
+
+        $this->getBackendUserAuthentication()?->writelog(
+            SystemLogType::FILE,
+            SystemLogFileAction::UPLOAD,
+            SystemLogErrorClassification::USER_ERROR,
+            null,
+            $message,
+            [],
+        );
+
+        $this->messageHelper->addFlashMessage($message, '', ContextualFeedbackSeverity::ERROR);
+
+        throw new InsufficientUserPermissionsException($message, 1396626278);
     }
 
     /**

@@ -50,15 +50,15 @@ final readonly class ExtConf
 
         // Overwrite default extension settings with values from EXT_CONF
         try {
-            $extensionSettings = array_merge(
-                $extensionSettings,
-                $extensionConfiguration->get(self::EXT_KEY),
-            );
+            $configuredSettings = $extensionConfiguration->get(self::EXT_KEY);
+            if (is_array($configuredSettings)) {
+                $extensionSettings = array_merge($extensionSettings, $configuredSettings);
+            }
         } catch (ExtensionConfigurationExtensionNotConfiguredException|ExtensionConfigurationPathDoesNotExistException) {
         }
 
         return new self(
-            owner: trim((string)$extensionSettings['owner']),
+            owner: is_scalar($extensionSettings['owner']) ? trim((string)$extensionSettings['owner']) : '',
             checkDragUploaderUploadRights: (bool)$extensionSettings['checkDragUploaderUploadRights'],
             checkElementBrowserUploadRights: (bool)$extensionSettings['checkElementBrowserUploadRights'],
             storeBackendUploaderUserId: (bool)$extensionSettings['storeBackendUploaderUserId'],
@@ -114,6 +114,6 @@ final readonly class ExtConf
             [
                 0 => $this->getOwner(),
             ],
-        );
+        ) ?? '';
     }
 }

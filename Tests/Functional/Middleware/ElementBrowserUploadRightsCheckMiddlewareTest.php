@@ -27,6 +27,10 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
  */
 class ElementBrowserUploadRightsCheckMiddlewareTest extends FunctionalTestCase
 {
+    protected array $coreExtensionsToLoad = [
+        'filelist',
+    ];
+
     protected array $testExtensionsToLoad = [
         'jweiland/checkfaluploads',
     ];
@@ -95,7 +99,7 @@ class ElementBrowserUploadRightsCheckMiddlewareTest extends FunctionalTestCase
         $handler
             ->expects($this->once())
             ->method('handle')
-            ->willReturn($this->createMock(ResponseInterface::class));
+            ->willReturn(self::createStub(ResponseInterface::class));
 
         return $handler;
     }

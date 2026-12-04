@@ -9,36 +9,37 @@ declare(strict_types=1);
  * LICENSE file that was distributed with this source code.
  */
 
-namespace JWeiland\Checkfaluploads\Tests\Functional\Hook\Form;
+namespace JWeiland\Checkfaluploads\Tests\Functional\EventListener\Form;
 
-use JWeiland\Checkfaluploads\Hook\Form\DynamicUploadValidatorHook;
+use JWeiland\Checkfaluploads\EventListener\Form\RequireUploadRightsEventListener;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use TYPO3\CMS\Core\Http\UploadedFile;
+use TYPO3\CMS\Extbase\Mvc\RequestInterface;
 use TYPO3\CMS\Extbase\Validation\Validator\NotEmptyValidator;
 use TYPO3\CMS\Form\Domain\Model\FormElements\FileUpload;
 use TYPO3\CMS\Form\Domain\Model\FormElements\GenericFormElement;
 use TYPO3\CMS\Form\Domain\Model\FormElements\Page;
 use TYPO3\CMS\Form\Domain\Model\Renderable\RenderableInterface;
 use TYPO3\CMS\Form\Domain\Runtime\FormRuntime;
+use TYPO3\CMS\Form\Event\BeforeRenderableIsValidatedEvent;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 /**
  * Test case.
  */
-class DynamicUploadValidatorHookTest extends FunctionalTestCase
+class RequireUploadRightsEventListenerTest extends FunctionalTestCase
 {
-    protected FormRuntime|MockObject $formRuntimeMock;
+    protected FormRuntime $formRuntimeMock;
 
-    protected RenderableInterface|Page|MockObject $renderableMock;
-
-    protected ?DynamicUploadValidatorHook $subject = null;
+    protected RequireUploadRightsEventListener $subject;
 
     /**
      * Core extensions to load.
      */
     protected array $coreExtensionsToLoad = [
+        'filelist',
         'form',
     ];
 
@@ -52,7 +53,7 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
 
         $this->formRuntimeMock = self::createStub(FormRuntime::class);
 
-        $this->subject = new DynamicUploadValidatorHook();
+        $this->subject = new RequireUploadRightsEventListener();
     }
 
     public function tearDown(): void
@@ -66,11 +67,11 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function afterSubmitWithoutFileUploadWillReturnOriginalElementValue(): void
+    public function invokeWithoutFileUploadWillReturnOriginalElementValue(): void
     {
         self::assertSame(
             'Test',
-            $this->subject->afterSubmit(
+            $this->dispatchEvent(
                 $this->formRuntimeMock,
                 self::createStub(Page::class),
                 'Test',
@@ -79,10 +80,10 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function afterSubmitWithNullValueWillReturnNull(): void
+    public function invokeWithNullValueWillReturnNull(): void
     {
         self::assertNull(
-            $this->subject->afterSubmit(
+            $this->dispatchEvent(
                 $this->formRuntimeMock,
                 self::createStub(FileUpload::class),
                 null,
@@ -91,9 +92,9 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function afterSubmitWithUploadedFileErrorWillReturnNull(): void
+    public function invokeWithUploadedFileErrorWillReturnNull(): void
     {
-        /** @var UploadedFile|MockObject $uploadedFile */
+        /** @var UploadedFile&MockObject $uploadedFile */
         $uploadedFile = $this->createMock(UploadedFile::class);
         $uploadedFile
             ->expects($this->atLeastOnce())
@@ -101,7 +102,7 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
             ->willReturn(1);
 
         self::assertNull(
-            $this->subject->afterSubmit(
+            $this->dispatchEvent(
                 $this->formRuntimeMock,
                 self::createStub(FileUpload::class),
                 $uploadedFile,
@@ -109,6 +110,9 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
         );
     }
 
+    /**
+     * @return array<string, array{0: array<mixed>}>
+     */
     public static function invalidResourcePointerDataProvider(): array
     {
         return [
@@ -121,10 +125,10 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
 
     #[Test]
     #[DataProvider('invalidResourcePointerDataProvider')]
-    public function afterSubmitWithEmptyResourcePointerWillReturnNull(mixed $invalidResourcePointer): void
+    public function invokeWithEmptyResourcePointerWillReturnNull(mixed $invalidResourcePointer): void
     {
         self::assertNull(
-            $this->subject->afterSubmit(
+            $this->dispatchEvent(
                 $this->formRuntimeMock,
                 self::createStub(FileUpload::class),
                 $invalidResourcePointer,
@@ -133,7 +137,7 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function afterSubmitWithResourcePointerWillReturnOriginalValueWithoutRightsCheck(): void
+    public function invokeWithResourcePointerWillReturnOriginalValueWithoutRightsCheck(): void
     {
         $elementValue = [
             'submittedFile' => [
@@ -148,7 +152,7 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
 
         self::assertSame(
             $elementValue,
-            $this->subject->afterSubmit(
+            $this->dispatchEvent(
                 $this->formRuntimeMock,
                 $fileUploadMock,
                 $elementValue,
@@ -160,9 +164,9 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function afterSubmitWithNoChildElementsReturnsOriginalEmptyValue(): void
+    public function invokeWithNoChildElementsReturnsOriginalEmptyValue(): void
     {
-        /** @var Page|MockObject $pageMock */
+        /** @var Page&MockObject $pageMock */
         $pageMock = $this->createMock(Page::class);
         $pageMock
             ->expects($this->atLeastOnce())
@@ -183,7 +187,7 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
 
         self::assertSame(
             $uploadedFileMock,
-            $this->subject->afterSubmit(
+            $this->dispatchEvent(
                 $this->formRuntimeMock,
                 $fileUploadMock,
                 $uploadedFileMock,
@@ -192,16 +196,16 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function afterSubmitWithNoCheckboxElementReturnsOriginalEmptyValue(): void
+    public function invokeWithNoCheckboxElementReturnsOriginalEmptyValue(): void
     {
-        /** @var GenericFormElement|MockObject $genericFormElementMock */
+        /** @var GenericFormElement&MockObject $genericFormElementMock */
         $genericFormElementMock = $this->createMock(GenericFormElement::class);
         $genericFormElementMock
             ->expects($this->atLeastOnce())
             ->method('getType')
             ->willReturn('Text');
 
-        /** @var Page|MockObject $pageMock */
+        /** @var Page&MockObject $pageMock */
         $pageMock = $this->createMock(Page::class);
         $pageMock
             ->expects($this->atLeastOnce())
@@ -224,7 +228,7 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
 
         self::assertSame(
             $uploadedFileMock,
-            $this->subject->afterSubmit(
+            $this->dispatchEvent(
                 $this->formRuntimeMock,
                 $fileUploadMock,
                 $uploadedFileMock,
@@ -233,9 +237,9 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function afterSubmitWithEmptyCheckboxPropertiesReturnsOriginalEmptyValue(): void
+    public function invokeWithEmptyCheckboxPropertiesReturnsOriginalEmptyValue(): void
     {
-        /** @var GenericFormElement|MockObject $checkboxFormElementMock */
+        /** @var GenericFormElement&MockObject $checkboxFormElementMock */
         $checkboxFormElementMock = $this->createMock(GenericFormElement::class);
         $checkboxFormElementMock
             ->expects($this->atLeastOnce())
@@ -246,7 +250,7 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
             ->method('getProperties')
             ->willReturn([]);
 
-        /** @var Page|MockObject $pageMock */
+        /** @var Page&MockObject $pageMock */
         $pageMock = $this->createMock(Page::class);
         $pageMock
             ->expects($this->atLeastOnce())
@@ -269,7 +273,7 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
 
         self::assertSame(
             $uploadedFileMock,
-            $this->subject->afterSubmit(
+            $this->dispatchEvent(
                 $this->formRuntimeMock,
                 $fileUploadMock,
                 $uploadedFileMock,
@@ -278,9 +282,9 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function afterSubmitWithEmptyUploadIdentifierReturnsOriginalEmptyValue(): void
+    public function invokeWithEmptyUploadIdentifierReturnsOriginalEmptyValue(): void
     {
-        /** @var GenericFormElement|MockObject $checkboxFormElementMock */
+        /** @var GenericFormElement&MockObject $checkboxFormElementMock */
         $checkboxFormElementMock = $this->createMock(GenericFormElement::class);
         $checkboxFormElementMock
             ->expects($this->atLeastOnce())
@@ -293,7 +297,7 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
                 'checkboxType' => 'uploadRights',
             ]);
 
-        /** @var Page|MockObject $pageMock */
+        /** @var Page&MockObject $pageMock */
         $pageMock = $this->createMock(Page::class);
         $pageMock
             ->expects($this->atLeastOnce())
@@ -316,7 +320,7 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
 
         self::assertSame(
             $uploadedFileMock,
-            $this->subject->afterSubmit(
+            $this->dispatchEvent(
                 $this->formRuntimeMock,
                 $fileUploadMock,
                 $uploadedFileMock,
@@ -325,9 +329,9 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function afterSubmitWithDifferentIdentifiersReturnsOriginalEmptyValue(): void
+    public function invokeWithDifferentIdentifiersReturnsOriginalEmptyValue(): void
     {
-        /** @var GenericFormElement|MockObject $checkboxFormElementMock */
+        /** @var GenericFormElement&MockObject $checkboxFormElementMock */
         $checkboxFormElementMock = $this->createMock(GenericFormElement::class);
         $checkboxFormElementMock
             ->expects($this->atLeastOnce())
@@ -341,7 +345,7 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
                 'referenceUploadIdentifier' => 'Different Identifier',
             ]);
 
-        /** @var Page|MockObject $pageMock */
+        /** @var Page&MockObject $pageMock */
         $pageMock = $this->createMock(Page::class);
         $pageMock
             ->expects($this->atLeastOnce())
@@ -368,7 +372,7 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
 
         self::assertSame(
             $uploadedFileMock,
-            $this->subject->afterSubmit(
+            $this->dispatchEvent(
                 $this->formRuntimeMock,
                 $fileUploadMock,
                 $uploadedFileMock,
@@ -377,9 +381,9 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function afterSubmitWithMissingCheckboxRequestReturnsOriginalEmptyValue(): void
+    public function invokeWithMissingCheckboxRequestReturnsOriginalEmptyValue(): void
     {
-        /** @var GenericFormElement|MockObject $checkboxFormElementMock */
+        /** @var GenericFormElement&MockObject $checkboxFormElementMock */
         $checkboxFormElementMock = $this->createMock(GenericFormElement::class);
         $checkboxFormElementMock
             ->expects($this->atLeastOnce())
@@ -393,7 +397,7 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
                 'referenceUploadIdentifier' => 'CorrectIdentifier',
             ]);
 
-        /** @var Page|MockObject $pageMock */
+        /** @var Page&MockObject $pageMock */
         $pageMock = $this->createMock(Page::class);
         $pageMock
             ->expects($this->atLeastOnce())
@@ -420,7 +424,7 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
 
         self::assertSame(
             $uploadedFileMock,
-            $this->subject->afterSubmit(
+            $this->dispatchEvent(
                 $this->formRuntimeMock,
                 $fileUploadMock,
                 $uploadedFileMock,
@@ -429,9 +433,9 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function afterSubmitWithActivatedCheckboxReturnsOriginalEmptyValue(): void
+    public function invokeWithActivatedCheckboxReturnsOriginalEmptyValue(): void
     {
-        /** @var GenericFormElement|MockObject $checkboxFormElementMock */
+        /** @var GenericFormElement&MockObject $checkboxFormElementMock */
         $checkboxFormElementMock = $this->createMock(GenericFormElement::class);
         $checkboxFormElementMock
             ->expects($this->atLeastOnce())
@@ -449,7 +453,7 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
             ->method('getIdentifier')
             ->willReturn('CheckboxIdentifier');
 
-        /** @var Page|MockObject $pageMock */
+        /** @var Page&MockObject $pageMock */
         $pageMock = $this->createMock(Page::class);
         $pageMock
             ->expects($this->atLeastOnce())
@@ -476,7 +480,7 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
 
         self::assertSame(
             $uploadedFileMock,
-            $this->subject->afterSubmit(
+            $this->dispatchEvent(
                 $this->formRuntimeMock,
                 $fileUploadMock,
                 $uploadedFileMock,
@@ -488,9 +492,9 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function afterSubmitWithDeactivatedCheckboxWillAddNotEmptyValidator(): void
+    public function invokeWithDeactivatedCheckboxWillAddNotEmptyValidator(): void
     {
-        /** @var GenericFormElement|MockObject $checkboxFormElementMock */
+        /** @var GenericFormElement&MockObject $checkboxFormElementMock */
         $checkboxFormElementMock = $this->createMock(GenericFormElement::class);
         $checkboxFormElementMock
             ->expects($this->atLeastOnce())
@@ -514,7 +518,7 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
                 self::isInstanceOf(NotEmptyValidator::class),
             );
 
-        /** @var Page|MockObject $pageMock */
+        /** @var Page&MockObject $pageMock */
         $pageMock = $this->createMock(Page::class);
         $pageMock
             ->expects($this->atLeastOnce())
@@ -540,7 +544,7 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
             ->willReturn(0);
 
         self::assertNull(
-            $this->subject->afterSubmit(
+            $this->dispatchEvent(
                 $this->formRuntimeMock,
                 $fileUploadMock,
                 $uploadedFileMock,
@@ -549,5 +553,183 @@ class DynamicUploadValidatorHookTest extends FunctionalTestCase
                 ],
             ),
         );
+    }
+
+    #[Test]
+    public function invokeWithSubmittedFilesOfTypo3V14WillReturnOriginalValueWithoutRightsCheck(): void
+    {
+        // TYPO3 14 re-submit after a validation error of another element: no new upload, only accepted files
+        $elementValue = [
+            '__submittedFiles' => [
+                0 => ['submittedFile' => ['resourcePointer' => 'file:123']],
+            ],
+        ];
+
+        $fileUploadMock = $this->createMock(FileUpload::class);
+        $fileUploadMock
+            ->expects($this->never())
+            ->method('getParentRenderable');
+
+        self::assertSame(
+            $elementValue,
+            $this->dispatchEvent($this->formRuntimeMock, $fileUploadMock, $elementValue, ['CheckboxIdentifier' => '']),
+        );
+    }
+
+    #[Test]
+    public function invokeWithEmptySubmittedFilesOfTypo3V14WillReturnNull(): void
+    {
+        self::assertNull(
+            $this->dispatchEvent(
+                $this->formRuntimeMock,
+                self::createStub(FileUpload::class),
+                ['__submittedFiles' => [0 => ['submittedFile' => ['resourcePointer' => '']]]],
+            ),
+        );
+    }
+
+    #[Test]
+    public function invokeWithMultipleUploadAndActivatedCheckboxWillReturnOriginalValue(): void
+    {
+        $elementValue = [
+            0 => $this->createUploadedFileStub(UPLOAD_ERR_OK),
+            1 => $this->createUploadedFileStub(UPLOAD_ERR_OK),
+        ];
+
+        self::assertSame(
+            $elementValue,
+            $this->dispatchEvent(
+                $this->formRuntimeMock,
+                $this->createFileUploadWithRightsCheckbox(false),
+                $elementValue,
+                ['CheckboxIdentifier' => '1'],
+            ),
+        );
+    }
+
+    #[Test]
+    public function invokeWithMultipleUploadAndDeactivatedCheckboxWillRemoveAllFiles(): void
+    {
+        self::assertNull(
+            $this->dispatchEvent(
+                $this->formRuntimeMock,
+                $this->createFileUploadWithRightsCheckbox(true),
+                [
+                    0 => $this->createUploadedFileStub(UPLOAD_ERR_OK),
+                    1 => $this->createUploadedFileStub(UPLOAD_ERR_OK),
+                ],
+                ['CheckboxIdentifier' => ''],
+            ),
+        );
+    }
+
+    #[Test]
+    public function invokeWithMultipleUploadAndDeactivatedCheckboxWillKeepAcceptedFiles(): void
+    {
+        $submittedFiles = [
+            0 => ['submittedFile' => ['resourcePointer' => 'file:123']],
+        ];
+
+        self::assertSame(
+            ['__submittedFiles' => $submittedFiles],
+            $this->dispatchEvent(
+                $this->formRuntimeMock,
+                $this->createFileUploadWithRightsCheckbox(true),
+                [
+                    '__submittedFiles' => $submittedFiles,
+                    0 => $this->createUploadedFileStub(UPLOAD_ERR_OK),
+                ],
+                ['CheckboxIdentifier' => ''],
+            ),
+        );
+    }
+
+    #[Test]
+    public function invokeWithMultipleUploadOfFailedFilesOnlyWillReturnNull(): void
+    {
+        $fileUploadMock = $this->createMock(FileUpload::class);
+        $fileUploadMock
+            ->expects($this->never())
+            ->method('getParentRenderable');
+
+        self::assertNull(
+            $this->dispatchEvent(
+                $this->formRuntimeMock,
+                $fileUploadMock,
+                [0 => $this->createUploadedFileStub(UPLOAD_ERR_NO_FILE)],
+                ['CheckboxIdentifier' => ''],
+            ),
+        );
+    }
+
+    private function createUploadedFileStub(int $error): UploadedFile
+    {
+        $uploadedFile = self::createStub(UploadedFile::class);
+        $uploadedFile
+            ->method('getError')
+            ->willReturn($error);
+
+        return $uploadedFile;
+    }
+
+    /**
+     * Creates a FileUpload element on a page with a related upload rights checkbox "CheckboxIdentifier"
+     */
+    private function createFileUploadWithRightsCheckbox(bool $expectNotEmptyValidator): FileUpload
+    {
+        $checkboxFormElementMock = $this->createMock(GenericFormElement::class);
+        $checkboxFormElementMock
+            ->method('getType')
+            ->willReturn('Checkbox');
+        $checkboxFormElementMock
+            ->method('getProperties')
+            ->willReturn([
+                'checkboxType' => 'uploadRights',
+                'referenceUploadIdentifier' => 'FileUploadIdentifier',
+            ]);
+        $checkboxFormElementMock
+            ->method('getIdentifier')
+            ->willReturn('CheckboxIdentifier');
+        $checkboxFormElementMock
+            ->expects($expectNotEmptyValidator ? $this->once() : $this->never())
+            ->method('addValidator')
+            ->with(self::isInstanceOf(NotEmptyValidator::class));
+
+        $pageStub = self::createStub(Page::class);
+        $pageStub
+            ->method('getElementsRecursively')
+            ->willReturn([$checkboxFormElementMock]);
+
+        $fileUploadStub = self::createStub(FileUpload::class);
+        $fileUploadStub
+            ->method('getParentRenderable')
+            ->willReturn($pageStub);
+        $fileUploadStub
+            ->method('getIdentifier')
+            ->willReturn('FileUploadIdentifier');
+
+        return $fileUploadStub;
+    }
+
+    /**
+     * Dispatches the event the way FormRuntime::mapAndValidatePage() does and returns the (modified) element value.
+     *
+     * @param array<string, mixed> $requestArguments
+     */
+    private function dispatchEvent(
+        FormRuntime $formRuntime,
+        RenderableInterface $renderable,
+        mixed $elementValue,
+        array $requestArguments = [],
+    ): mixed {
+        $request = self::createStub(RequestInterface::class);
+        $request
+            ->method('getArguments')
+            ->willReturn($requestArguments);
+
+        $event = new BeforeRenderableIsValidatedEvent($elementValue, $formRuntime, $renderable, $request);
+        ($this->subject)($event);
+
+        return $event->value;
     }
 }

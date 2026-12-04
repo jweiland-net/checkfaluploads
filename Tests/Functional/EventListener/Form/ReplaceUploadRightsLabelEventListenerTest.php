@@ -9,10 +9,10 @@ declare(strict_types=1);
  * LICENSE file that was distributed with this source code.
  */
 
-namespace JWeiland\Checkfaluploads\Tests\Functional\Hook\Form;
+namespace JWeiland\Checkfaluploads\Tests\Functional\EventListener\Form;
 
 use JWeiland\Checkfaluploads\Configuration\ExtConf;
-use JWeiland\Checkfaluploads\Hook\Form\ReplacePlaceholderHook;
+use JWeiland\Checkfaluploads\EventListener\Form\ReplaceUploadRightsLabelEventListener;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
 use TYPO3\CMS\Core\Core\SystemEnvironmentBuilder;
@@ -20,25 +20,26 @@ use TYPO3\CMS\Core\Http\ServerRequest;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\TypoScript\AST\Node\RootNode;
 use TYPO3\CMS\Core\TypoScript\FrontendTypoScript;
+use TYPO3\CMS\Form\Domain\Model\FormDefinition;
 use TYPO3\CMS\Form\Domain\Model\FormElements\GenericFormElement;
 use TYPO3\CMS\Form\Domain\Model\Renderable\RenderableInterface;
+use TYPO3\CMS\Form\Event\AfterFormIsBuiltEvent;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
 /**
  * Test case.
  */
-class ReplacePlaceholderHookTest extends FunctionalTestCase
+class ReplaceUploadRightsLabelEventListenerTest extends FunctionalTestCase
 {
-    protected RenderableInterface|GenericFormElement|MockObject $renderableMock;
-
     protected ExtConf $extConf;
 
-    protected ?ReplacePlaceholderHook $subject = null;
+    protected ReplaceUploadRightsLabelEventListener $subject;
 
     /**
      * Core extensions to load.
      */
     protected array $coreExtensionsToLoad = [
+        'filelist',
         'form',
     ];
 
@@ -87,7 +88,7 @@ class ReplacePlaceholderHookTest extends FunctionalTestCase
 
         $this->extConf = new ExtConf();
 
-        $this->subject = new ReplacePlaceholderHook($this->extConf);
+        $this->subject = new ReplaceUploadRightsLabelEventListener($this->extConf);
     }
 
     public function tearDown(): void
@@ -100,9 +101,9 @@ class ReplacePlaceholderHookTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function afterBuildingFinishedWithoutCheckboxTypeWillNotModifyLabel(): void
+    public function invokeWithoutCheckboxTypeWillNotModifyLabel(): void
     {
-        /** @var GenericFormElement|MockObject $formElement */
+        /** @var GenericFormElement&MockObject $formElement */
         $formElement = $this->createMock(GenericFormElement::class);
         $formElement
             ->expects($this->atLeastOnce())
@@ -113,16 +114,16 @@ class ReplacePlaceholderHookTest extends FunctionalTestCase
             ->expects($this->never())
             ->method('setLabel');
 
-        $this->subject->afterBuildingFinished($formElement);
+        $this->dispatchEvent($formElement);
     }
 
     #[Test]
-    public function afterBuildingFinishedWithCheckboxTypeWillModifyLabelWithMissingOwner(): void
+    public function invokeWithCheckboxTypeWillModifyLabelWithMissingOwner(): void
     {
         $this->extConf = new ExtConf(owner: '');
-        $this->subject = new ReplacePlaceholderHook($this->extConf);
+        $this->subject = new ReplaceUploadRightsLabelEventListener($this->extConf);
 
-        /** @var GenericFormElement|MockObject $formElement */
+        /** @var GenericFormElement&MockObject $formElement */
         $formElement = $this->createMock(GenericFormElement::class);
         $formElement
             ->expects($this->atLeastOnce())
@@ -136,16 +137,16 @@ class ReplacePlaceholderHookTest extends FunctionalTestCase
             ->method('setLabel')
             ->with(self::stringContains('You have to confirm that  has unrestricted rights to use the files you upload'));
 
-        $this->subject->afterBuildingFinished($formElement);
+        $this->dispatchEvent($formElement);
     }
 
     #[Test]
-    public function afterBuildingFinishedWithCheckboxTypeWillModifyLabelWithOwner(): void
+    public function invokeWithCheckboxTypeWillModifyLabelWithOwner(): void
     {
         $this->extConf = new ExtConf(owner: 'jweiland.net');
-        $this->subject = new ReplacePlaceholderHook($this->extConf);
+        $this->subject = new ReplaceUploadRightsLabelEventListener($this->extConf);
 
-        /** @var GenericFormElement|MockObject $formElement */
+        /** @var GenericFormElement&MockObject $formElement */
         $formElement = $this->createMock(GenericFormElement::class);
         $formElement
             ->expects($this->atLeastOnce())
@@ -159,6 +160,27 @@ class ReplacePlaceholderHookTest extends FunctionalTestCase
             ->method('setLabel')
             ->with(self::stringContains('jweiland.net'));
 
-        $this->subject->afterBuildingFinished($formElement);
+        $this->dispatchEvent($formElement);
+    }
+
+    #[Test]
+    public function invokeWithNonFormElementWillNotFail(): void
+    {
+        $this->dispatchEvent(self::createStub(RenderableInterface::class));
+
+        $this->expectNotToPerformAssertions();
+    }
+
+    /**
+     * Dispatches the event the way AbstractFormFactory::triggerFormBuildingFinished() does.
+     */
+    private function dispatchEvent(RenderableInterface $renderable): void
+    {
+        $formDefinition = self::createStub(FormDefinition::class);
+        $formDefinition
+            ->method('getRenderablesRecursively')
+            ->willReturn([$renderable]);
+
+        ($this->subject)(new AfterFormIsBuiltEvent($formDefinition));
     }
 }
