@@ -23,9 +23,9 @@
         <source>Upload aborted</source>
         <target state="final">Upload abgebrochen</target>
       </trans-unit>
-      <trans-unit id="frontend.imageUserRights">
+      <trans-unit id="frontend.imageUserRights" approved="yes">
         <source>You have to confirm that %s has unrestricted rights to use the files you upload. Your user account will also be saved as a reference on each file, so every upload can be traced back to you.</source>
-        <target state="translated">Sie müssen bestätigen, dass %s uneingeschränkte Rechte hat, um die hochgeladenen Dateien zu nutzen. Ihr Benutzerkonto wird auch als Referenz in jeder Datei gespeichert, so dass jeder Upload auf Sie zurückverfolgt werden kann.</target>
+        <target state="final">Sie müssen bestätigen, dass %s uneingeschränkte Rechte hat, um die hochgeladenen Dateien zu nutzen. Ihr Benutzerkonto wird auch als Referenz in jeder Datei gespeichert, sodass jeder Upload auf Sie zurückverfolgt werden kann.</target>
       </trans-unit>
     </body>
   </file>
