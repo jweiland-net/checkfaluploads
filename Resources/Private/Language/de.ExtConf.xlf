@@ -7,21 +7,21 @@
         <source>Owner of files: Set the name of the owner who will have unrestricted rights to the uploaded files in TYPO3 backend.</source>
         <target state="final">Besitzer der Dateien: Legen Sie den Namen des Eigentümers fest, der uneingeschränkte Rechte an den hoch geladenen Dateien im TYPO3 Backend hat.</target>
       </trans-unit>
-      <trans-unit id="checkDragUploaderUploadRights">
+      <trans-unit id="checkDragUploaderUploadRights" approved="yes">
         <source>Require confirmation for drag &amp; drop uploads: Ask editors to confirm the file rights checkbox before an upload through the File List or an inline file/media field (e.g. "Select &amp; upload files") is accepted.</source>
-        <target state="needs-translation">Require confirmation for drag &amp; drop uploads: Ask editors to confirm the file rights checkbox before an upload through the File List or an inline file/media field (e.g. "Select &amp; upload files") is accepted.</target>
+        <target state="final">Bestätigung für Drag-&amp;-Drop-Uploads erforderlich: Redakteure müssen das Kontrollkästchen zu den Dateirechten bestätigen, bevor ein Upload – sei es über die Dateiliste oder ein Inline-Feld für Dateien/Medien (z. B. „Dateien auswählen &amp; hochladen“) – akzeptiert wird.</target>
       </trans-unit>
-      <trans-unit id="checkElementBrowserUploadRights">
+      <trans-unit id="checkElementBrowserUploadRights" approved="yes">
         <source>Require confirmation in the file browser: Ask editors to confirm the file rights checkbox before an upload through the TYPO3 file browser popup is accepted.</source>
-        <target state="needs-translation">Require confirmation in the file browser: Ask editors to confirm the file rights checkbox before an upload through the TYPO3 file browser popup is accepted.</target>
+        <target state="final">Bestätigung im Datei-Browser erfordern: Bitten Sie die Redakteure, das Kontrollkästchen für Dateirechte zu bestätigen, bevor ein Upload über das Popup des TYPO3-Datei-Browsers akzeptiert wird.</target>
       </trans-unit>
-      <trans-unit id="storeBackendUploaderUserId">
+      <trans-unit id="storeBackendUploaderUserId" approved="yes">
         <source>Store backend uploader on file: Save the uploading backend user as a reference on the uploaded sys_file record.</source>
-        <target state="needs-translation">Store backend uploader on file: Save the uploading backend user as a reference on the uploaded sys_file record.</target>
+        <target state="final">Backend-Benutzer am Datei-Datensatz speichern: Den hochladenden Backend-Benutzer als Referenz am hochgeladenen sys_file-Datensatz speichern.</target>
       </trans-unit>
-      <trans-unit id="storeFrontendUploaderUserId">
+      <trans-unit id="storeFrontendUploaderUserId" approved="yes">
         <source>Store frontend uploader on file: Save the uploading frontend user as a reference on the uploaded sys_file record.</source>
-        <target state="needs-translation">Store frontend uploader on file: Save the uploading frontend user as a reference on the uploaded sys_file record.</target>
+        <target state="final">Speicherung des Frontend-Benutzers am Datei-Datensatz: Den hochladenden Frontend-Benutzer als Referenz am hochgeladenen sys_file-Datensatz speichern.</target>
       </trans-unit>
     </body>
   </file>
