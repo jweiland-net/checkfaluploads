@@ -3,29 +3,29 @@
   <file source-language="en" datatype="plaintext" original="messages" date="2014-04-04T10:32:20Z" product-name="checkfaluploads" target-language="de">
     <header/>
     <body>
-      <trans-unit id="dragUploader.fileRights.title">
+      <trans-unit id="dragUploader.fileRights.title" approved="yes">
         <source>You have to confirm that %s has unrestricted rights to use the files you upload. Your user account will also be saved as a reference on each file, so every upload can be traced back to you.</source>
-        <target state="needs-translation">You have to confirm that %s has unrestricted rights to use the files you upload. Your user account will also be saved as a reference on each file, so every upload can be traced back to you.</target>
+        <target state="final">Sie müssen bestätigen, dass %s uneingeschränkte Rechte hat, um die hochgeladenen Dateien zu nutzen. Ihr Benutzerkonto wird auch als Referenz in jeder Datei gespeichert, sodass jeder Upload auf Sie zurückverfolgt werden kann.</target>
       </trans-unit>
       <trans-unit id="dragUploader.fileRights.confirmation" approved="yes">
         <source>Yes</source>
         <target state="final">Ja</target>
       </trans-unit>
-      <trans-unit id="dragUploader.modal.browseFiles">
+      <trans-unit id="dragUploader.modal.browseFiles" approved="yes">
         <source>Browse files…</source>
-        <target state="needs-translation">Browse files…</target>
+        <target state="final">Dateien durchsuchen…</target>
       </trans-unit>
       <trans-unit id="error.uploadFile.missingRights" approved="yes">
         <source>It is not allowed to upload files, as long as the checkbox for file rights is not checked</source>
         <target state="final">Es ist nicht erlaubt Dateien hochzuladen, solange das Kontrollkästchen für Dateirechte nicht aktiviert ist</target>
       </trans-unit>
-      <trans-unit id="missingRights.title">
+      <trans-unit id="missingRights.title" approved="yes">
         <source>Upload aborted</source>
-        <target state="needs-translation">Upload aborted</target>
+        <target state="final">Upload abgebrochen</target>
       </trans-unit>
       <trans-unit id="frontend.imageUserRights">
         <source>You have to confirm that %s has unrestricted rights to use the files you upload. Your user account will also be saved as a reference on each file, so every upload can be traced back to you.</source>
-        <target state="needs-translation">You have to confirm that %s has unrestricted rights to use the files you upload. Your user account will also be saved as a reference on each file, so every upload can be traced back to you.</target>
+        <target state="translated">Sie müssen bestätigen, dass %s uneingeschränkte Rechte hat, um die hochgeladenen Dateien zu nutzen. Ihr Benutzerkonto wird auch als Referenz in jeder Datei gespeichert, so dass jeder Upload auf Sie zurückverfolgt werden kann.</target>
       </trans-unit>
     </body>
   </file>
