@@ -44,6 +44,10 @@ Version 7.0.0
 *   [TASK] Run the tests without notices or deprecations on PHPUnit 11 and 12: use test stubs for mocks without
     expectations and replace the deprecated ``cacheResult`` setting in the PHPUnit configurations with
     ``cacheDirectory``
+*   [TASK] The "Replace file" rights check only reacts to opened modals instead of observing every DOM change of
+    the backend
+*   [TASK] Document why RequireUploadRightsEventListener creates its NotEmptyValidator with makeInstance() and
+    initialize its default options
 
 Version 6.0.3
 =============
