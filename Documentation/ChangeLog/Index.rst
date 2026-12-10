@@ -34,6 +34,9 @@ Version 7.0.0
     backend user uid
 *   [TASK] Write sys_log entries with SysLog constants instead of magic numbers
 *   [TASK] Add PHPStan level 9 and fix the CGL path excludes and the composer normalize dry-run in runTests.sh
+*   [TASK] Run the tests without notices or deprecations on PHPUnit 11 and 12: use test stubs for mocks without
+    expectations and replace the deprecated ``cacheResult`` setting in the PHPUnit configurations with
+    ``cacheDirectory``
 
 Version 6.0.3
 =============
