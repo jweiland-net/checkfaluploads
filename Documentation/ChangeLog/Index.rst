@@ -23,6 +23,12 @@ Version 7.0.0
     the listener identifier ``checkfaluploads/form/replace-upload-rights-label`` to remove or replace it
 *   [BUGFIX] EXT:form: Support the upload value shapes of TYPO3 14 (``__submittedFiles``) and "multiple" uploads.
     Already accepted files are kept, if the form is sent again; only new, unconfirmed files are removed
+*   [BUGFIX] EXT:form: A request without the upload rights checkbox field is not treated as confirmed anymore.
+    Fluid always renders a hidden field for the checkbox, so only a crafted request could skip the check.
+    A disabled upload rights checkbox is ignored, as it cannot be confirmed
+*   [BUGFIX] EXT:form: Resolve the upload rights checkbox of an identifier with dots (e.g. ``rights.image``) the
+    same way as EXT:form does
+*   [TASK] Add EXT:form to the suggested extensions in ext_emconf.php
 *   [BUGFIX] Require the upload rights checkbox in the "Replace file" modal of the TYPO3 14 File List
     module and the file tree context menu. Without it, every file replacement was rejected. Controlled by the
     setting ``checkDragUploaderUploadRights``

@@ -381,7 +381,7 @@ class RequireUploadRightsEventListenerTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function invokeWithMissingCheckboxRequestReturnsOriginalEmptyValue(): void
+    public function invokeWithMissingCheckboxRequestWillAddNotEmptyValidator(): void
     {
         /** @var GenericFormElement&MockObject $checkboxFormElementMock */
         $checkboxFormElementMock = $this->createMock(GenericFormElement::class);
@@ -396,6 +396,20 @@ class RequireUploadRightsEventListenerTest extends FunctionalTestCase
                 'checkboxType' => 'uploadRights',
                 'referenceUploadIdentifier' => 'CorrectIdentifier',
             ]);
+        $checkboxFormElementMock
+            ->expects($this->atLeastOnce())
+            ->method('isEnabled')
+            ->willReturn(true);
+        $checkboxFormElementMock
+            ->expects($this->atLeastOnce())
+            ->method('getIdentifier')
+            ->willReturn('CheckboxIdentifier');
+        $checkboxFormElementMock
+            ->expects($this->once())
+            ->method('addValidator')
+            ->with(
+                self::isInstanceOf(NotEmptyValidator::class),
+            );
 
         /** @var Page&MockObject $pageMock */
         $pageMock = $this->createMock(Page::class);
@@ -422,8 +436,7 @@ class RequireUploadRightsEventListenerTest extends FunctionalTestCase
             ->method('getError')
             ->willReturn(0);
 
-        self::assertSame(
-            $uploadedFileMock,
+        self::assertNull(
             $this->dispatchEvent(
                 $this->formRuntimeMock,
                 $fileUploadMock,
@@ -448,6 +461,10 @@ class RequireUploadRightsEventListenerTest extends FunctionalTestCase
                 'checkboxType' => 'uploadRights',
                 'referenceUploadIdentifier' => 'FileUploadIdentifier',
             ]);
+        $checkboxFormElementMock
+            ->expects($this->atLeastOnce())
+            ->method('isEnabled')
+            ->willReturn(true);
         $checkboxFormElementMock
             ->expects($this->atLeastOnce())
             ->method('getIdentifier')
@@ -507,6 +524,10 @@ class RequireUploadRightsEventListenerTest extends FunctionalTestCase
                 'checkboxType' => 'uploadRights',
                 'referenceUploadIdentifier' => 'FileUploadIdentifier',
             ]);
+        $checkboxFormElementMock
+            ->expects($this->atLeastOnce())
+            ->method('isEnabled')
+            ->willReturn(true);
         $checkboxFormElementMock
             ->expects($this->atLeastOnce())
             ->method('getIdentifier')
@@ -662,6 +683,50 @@ class RequireUploadRightsEventListenerTest extends FunctionalTestCase
         );
     }
 
+    #[Test]
+    public function invokeWithActivatedCheckboxOfDottedIdentifierWillReturnOriginalValue(): void
+    {
+        $uploadedFile = $this->createUploadedFileStub(UPLOAD_ERR_OK);
+
+        self::assertSame(
+            $uploadedFile,
+            $this->dispatchEvent(
+                $this->formRuntimeMock,
+                $this->createFileUploadWithRightsCheckbox(false, 'rights.image'),
+                $uploadedFile,
+                ['rights' => ['image' => '1']],
+            ),
+        );
+    }
+
+    #[Test]
+    public function invokeWithDeactivatedCheckboxOfDottedIdentifierWillAddNotEmptyValidator(): void
+    {
+        self::assertNull(
+            $this->dispatchEvent(
+                $this->formRuntimeMock,
+                $this->createFileUploadWithRightsCheckbox(true, 'rights.image'),
+                $this->createUploadedFileStub(UPLOAD_ERR_OK),
+                ['rights' => ['image' => '']],
+            ),
+        );
+    }
+
+    #[Test]
+    public function invokeWithDisabledCheckboxWillReturnOriginalValueWithoutRightsCheck(): void
+    {
+        $uploadedFile = $this->createUploadedFileStub(UPLOAD_ERR_OK);
+
+        self::assertSame(
+            $uploadedFile,
+            $this->dispatchEvent(
+                $this->formRuntimeMock,
+                $this->createFileUploadWithRightsCheckbox(false, 'CheckboxIdentifier', false),
+                $uploadedFile,
+            ),
+        );
+    }
+
     private function createUploadedFileStub(int $error): UploadedFile
     {
         $uploadedFile = self::createStub(UploadedFile::class);
@@ -673,10 +738,13 @@ class RequireUploadRightsEventListenerTest extends FunctionalTestCase
     }
 
     /**
-     * Creates a FileUpload element on a page with a related upload rights checkbox "CheckboxIdentifier"
+     * Creates a FileUpload element on a page with a related upload rights checkbox (default identifier "CheckboxIdentifier")
      */
-    private function createFileUploadWithRightsCheckbox(bool $expectNotEmptyValidator): FileUpload
-    {
+    private function createFileUploadWithRightsCheckbox(
+        bool $expectNotEmptyValidator,
+        string $checkboxIdentifier = 'CheckboxIdentifier',
+        bool $checkboxEnabled = true,
+    ): FileUpload {
         $checkboxFormElementMock = $this->createMock(GenericFormElement::class);
         $checkboxFormElementMock
             ->method('getType')
@@ -689,7 +757,10 @@ class RequireUploadRightsEventListenerTest extends FunctionalTestCase
             ]);
         $checkboxFormElementMock
             ->method('getIdentifier')
-            ->willReturn('CheckboxIdentifier');
+            ->willReturn($checkboxIdentifier);
+        $checkboxFormElementMock
+            ->method('isEnabled')
+            ->willReturn($checkboxEnabled);
         $checkboxFormElementMock
             ->expects($expectNotEmptyValidator ? $this->once() : $this->never())
             ->method('addValidator')

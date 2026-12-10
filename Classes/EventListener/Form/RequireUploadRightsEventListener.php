@@ -13,6 +13,8 @@ namespace JWeiland\Checkfaluploads\EventListener\Form;
 
 use TYPO3\CMS\Core\Attribute\AsEventListener;
 use TYPO3\CMS\Core\Http\UploadedFile;
+use TYPO3\CMS\Core\Utility\ArrayUtility;
+use TYPO3\CMS\Core\Utility\Exception\MissingArrayPathException;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Extbase\Validation\Validator\NotEmptyValidator;
 use TYPO3\CMS\Form\Domain\Model\FormElements\FileUpload;
@@ -101,8 +103,9 @@ final readonly class RequireUploadRightsEventListener
     }
 
     /**
-     * Returns false and adds a NotEmpty validator to the related checkbox, if the checkbox is part of the request,
-     * but not activated.
+     * Returns false and adds a NotEmpty validator to the related checkbox, if the checkbox is not activated.
+     * A checkbox which is missing in the request is not activated: Fluid always renders a hidden field for it,
+     * so only a crafted request can leave it out.
      *
      * @param array<string, mixed> $requestArguments
      */
@@ -114,11 +117,7 @@ final readonly class RequireUploadRightsEventListener
             return true;
         }
 
-        // Checkbox for user-rights is already set or not in request
-        if (
-            !$this->isCheckboxElementPartOfRequest($relatedCheckboxForFileUpload->getIdentifier(), $requestArguments)
-            || $this->isCheckboxElementActivated($relatedCheckboxForFileUpload->getIdentifier(), $requestArguments)
-        ) {
+        if ($this->isCheckboxElementActivated($relatedCheckboxForFileUpload->getIdentifier(), $requestArguments)) {
             return true;
         }
 
@@ -146,7 +145,8 @@ final readonly class RequireUploadRightsEventListener
             }
 
             if ($elementProperties['referenceUploadIdentifier'] === $fileUpload->getIdentifier()) {
-                return $possibleCheckboxElement;
+                // A disabled checkbox is neither rendered nor submitted, so it cannot be confirmed
+                return $possibleCheckboxElement->isEnabled() ? $possibleCheckboxElement : null;
             }
         }
 
@@ -238,18 +238,9 @@ final readonly class RequireUploadRightsEventListener
     /**
      * @param array<string, mixed> $requestArguments
      */
-    private function isCheckboxElementPartOfRequest(string $identifier, array $requestArguments): bool
-    {
-        return $this->hasArgument($identifier, $requestArguments);
-    }
-
-    /**
-     * @param array<string, mixed> $requestArguments
-     */
     private function isCheckboxElementActivated(string $identifier, array $requestArguments): bool
     {
-        return $this->isCheckboxElementPartOfRequest($identifier, $requestArguments)
-            && $this->getArgument($identifier, $requestArguments) === '1';
+        return $this->getArgument($identifier, $requestArguments) === '1';
     }
 
     /**
@@ -276,22 +267,18 @@ final readonly class RequireUploadRightsEventListener
     }
 
     /**
+     * Resolves the value of a form element the same way FormRuntime does: an identifier with dots
+     * (e.g. "rights.image") addresses a nested value in the request arguments.
+     *
      * @param array<string, mixed> $requestArguments
      */
-    private function hasArgument(string $argument, array $requestArguments): bool
+    private function getArgument(string $identifier, array $requestArguments): mixed
     {
-        return array_key_exists($argument, $requestArguments)
-            && $requestArguments[$argument] !== null;
-    }
-
-    /**
-     * @param array<string, mixed> $requestArguments
-     */
-    private function getArgument(string $argument, array $requestArguments): mixed
-    {
-        return $this->hasArgument($argument, $requestArguments)
-            ? $requestArguments[$argument]
-            : '';
+        try {
+            return ArrayUtility::getValueByPath($requestArguments, $identifier, '.');
+        } catch (MissingArrayPathException) {
+            return null;
+        }
     }
 
     /**
