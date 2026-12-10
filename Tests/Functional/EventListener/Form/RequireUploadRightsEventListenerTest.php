@@ -21,6 +21,7 @@ use TYPO3\CMS\Extbase\Validation\Validator\NotEmptyValidator;
 use TYPO3\CMS\Form\Domain\Model\FormElements\FileUpload;
 use TYPO3\CMS\Form\Domain\Model\FormElements\GenericFormElement;
 use TYPO3\CMS\Form\Domain\Model\FormElements\Page;
+use TYPO3\CMS\Form\Domain\Model\FormElements\Section;
 use TYPO3\CMS\Form\Domain\Model\Renderable\RenderableInterface;
 use TYPO3\CMS\Form\Domain\Runtime\FormRuntime;
 use TYPO3\CMS\Form\Event\BeforeRenderableIsValidatedEvent;
@@ -727,6 +728,47 @@ class RequireUploadRightsEventListenerTest extends FunctionalTestCase
         );
     }
 
+    #[Test]
+    public function invokeWithCheckboxInDisabledSectionWillReturnOriginalValueWithoutRightsCheck(): void
+    {
+        $uploadedFile = $this->createUploadedFileStub(UPLOAD_ERR_OK);
+
+        self::assertSame(
+            $uploadedFile,
+            $this->dispatchEvent(
+                $this->formRuntimeMock,
+                $this->createFileUploadWithRightsCheckbox(false, 'CheckboxIdentifier', true, false),
+                $uploadedFile,
+            ),
+        );
+    }
+
+    #[Test]
+    public function invokeWithMultipleUploadAndActivatedCheckboxWillRemoveFailedFiles(): void
+    {
+        $successfulUpload = $this->createUploadedFileStub(UPLOAD_ERR_OK);
+        $submittedFiles = [
+            0 => ['submittedFile' => ['resourcePointer' => 'file:23']],
+        ];
+
+        self::assertSame(
+            [
+                0 => $successfulUpload,
+                '__submittedFiles' => $submittedFiles,
+            ],
+            $this->dispatchEvent(
+                $this->formRuntimeMock,
+                $this->createFileUploadWithRightsCheckbox(false),
+                [
+                    0 => $successfulUpload,
+                    1 => $this->createUploadedFileStub(UPLOAD_ERR_INI_SIZE),
+                    '__submittedFiles' => $submittedFiles,
+                ],
+                ['CheckboxIdentifier' => '1'],
+            ),
+        );
+    }
+
     private function createUploadedFileStub(int $error): UploadedFile
     {
         $uploadedFile = self::createStub(UploadedFile::class);
@@ -744,7 +786,13 @@ class RequireUploadRightsEventListenerTest extends FunctionalTestCase
         bool $expectNotEmptyValidator,
         string $checkboxIdentifier = 'CheckboxIdentifier',
         bool $checkboxEnabled = true,
+        bool $checkboxParentEnabled = true,
     ): FileUpload {
+        $checkboxParentStub = self::createStub(Section::class);
+        $checkboxParentStub
+            ->method('isEnabled')
+            ->willReturn($checkboxParentEnabled);
+
         $checkboxFormElementMock = $this->createMock(GenericFormElement::class);
         $checkboxFormElementMock
             ->method('getType')
@@ -761,6 +809,9 @@ class RequireUploadRightsEventListenerTest extends FunctionalTestCase
         $checkboxFormElementMock
             ->method('isEnabled')
             ->willReturn($checkboxEnabled);
+        $checkboxFormElementMock
+            ->method('getParentRenderable')
+            ->willReturn($checkboxParentStub);
         $checkboxFormElementMock
             ->expects($expectNotEmptyValidator ? $this->once() : $this->never())
             ->method('addValidator')

@@ -25,7 +25,9 @@ Version 7.0.0
     Already accepted files are kept, if the form is sent again; only new, unconfirmed files are removed
 *   [BUGFIX] EXT:form: A request without the upload rights checkbox field is not treated as confirmed anymore.
     Fluid always renders a hidden field for the checkbox, so only a crafted request could skip the check.
-    A disabled upload rights checkbox is ignored, as it cannot be confirmed
+    A disabled upload rights checkbox is ignored, as it cannot be confirmed. This includes a checkbox inside a
+    disabled Fieldset, GridRow or Section
+*   [BUGFIX] EXT:form: Drop files of a confirmed "multiple" upload, which failed to upload
 *   [BUGFIX] EXT:form: Resolve the upload rights checkbox of an identifier with dots (e.g. ``rights.image``) the
     same way as EXT:form does
 *   [TASK] Add EXT:form to the suggested extensions in ext_emconf.php

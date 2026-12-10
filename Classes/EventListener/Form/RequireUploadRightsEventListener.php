@@ -88,8 +88,9 @@ final readonly class RequireUploadRightsEventListener
             return $this->hasAcceptedFiles($elementValue) ? $elementValue : null;
         }
 
+        // Confirmed: keep the value, but drop files of a "multiple" upload which failed to upload
         if ($this->isUploadConfirmed($fileUpload, $requestArguments)) {
-            return $elementValue;
+            return is_array($elementValue) ? $this->removeFailedUploads($elementValue) : $elementValue;
         }
 
         // Checkbox isn't activated: Remove the new uploaded files from request, keep already accepted files
@@ -146,7 +147,7 @@ final readonly class RequireUploadRightsEventListener
 
             if ($elementProperties['referenceUploadIdentifier'] === $fileUpload->getIdentifier()) {
                 // A disabled checkbox is neither rendered nor submitted, so it cannot be confirmed
-                return $possibleCheckboxElement->isEnabled() ? $possibleCheckboxElement : null;
+                return $this->isRenderableEnabled($possibleCheckboxElement) ? $possibleCheckboxElement : null;
             }
         }
 
@@ -197,6 +198,37 @@ final readonly class RequireUploadRightsEventListener
             $elementValue,
             static fn(mixed $value): bool => !$value instanceof UploadedFile,
         );
+    }
+
+    /**
+     * @param array<mixed> $elementValue
+     * @return array<mixed>
+     */
+    private function removeFailedUploads(array $elementValue): array
+    {
+        return array_filter(
+            $elementValue,
+            fn(mixed $value): bool => !$value instanceof UploadedFile || $this->isSuccessfulUpload($value),
+        );
+    }
+
+    /**
+     * Same check as FormRuntime::isRenderableEnabled(): an element is only rendered and submitted, if the
+     * element itself and all its parents (e.g. a Fieldset, GridRow or Section) are enabled.
+     */
+    private function isRenderableEnabled(RenderableInterface $renderable): bool
+    {
+        if (!$renderable->isEnabled()) {
+            return false;
+        }
+
+        while (($renderable = $renderable->getParentRenderable()) instanceof RenderableInterface) {
+            if (!$renderable->isEnabled()) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
