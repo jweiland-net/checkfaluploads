@@ -10,12 +10,17 @@
  * any request.
  *
  * The modal is always rendered into the top backend frame, also when opened from the context menu of the
- * file tree. So this module is loaded once into the top frame, see LoadFileReplaceRightsCheckEventListener.
+ * file tree. So this module is loaded into the top frame, see LoadFileReplaceRightsCheckEventListener. It is
+ * also loaded into the File List module itself (DragUploaderRightsCheckMiddleware), for the case that the
+ * module runs outside the backend frameset; a form never gets a second checkbox.
  *
- * Instead of observing every DOM change of the backend for the whole session, it only reacts to
- * TYPO3's own modal events: "typo3-modal-shown" is dispatched on each modal once it is displayed.
- * The listener uses the capture phase on the document, so it receives the event no matter whether
- * it bubbles. "modal-updated" covers modals whose content is replaced while they are open.
+ * Instead of observing every DOM change of the backend for the whole session, it only watches open
+ * modals: "typo3-modal-show" is dispatched on each modal when it opens, "typo3-modal-hidden" when it
+ * is closed. The listeners use the capture phase on the document, so they receive the events no
+ * matter whether they bubble. The replace form is not part of the modal from the start: core first
+ * shows a spinner and renders the form only when its "resource_gather" AJAX request returns. So a
+ * MutationObserver watches the opened modal until the replace form appears, and is disconnected
+ * then, or when the modal is closed.
  */
 
 const REPLACE_FORM_SELECTOR = 'form#file-list-replace-form';
@@ -50,12 +55,26 @@ const addRightsCheckbox = (form) => {
   form.append(buildRightsCheckbox());
 };
 
-const addRightsCheckboxToReplaceForms = (event) => {
-  if (!(event.target instanceof Element)) {
-    return;
-  }
-  event.target.querySelectorAll(REPLACE_FORM_SELECTOR).forEach(addRightsCheckbox);
+// Returns true once the modal contains a replace form, which then has the checkbox
+const addRightsCheckboxToReplaceForms = (modal) => {
+  const forms = modal.querySelectorAll(REPLACE_FORM_SELECTOR);
+  forms.forEach(addRightsCheckbox);
+  return forms.length > 0;
 };
 
-document.addEventListener('typo3-modal-shown', addRightsCheckboxToReplaceForms, true);
-document.addEventListener('modal-updated', addRightsCheckboxToReplaceForms, true);
+const watchModal = (event) => {
+  const modal = event.target;
+  if (!(modal instanceof Element) || addRightsCheckboxToReplaceForms(modal)) {
+    return;
+  }
+
+  const observer = new MutationObserver(() => {
+    if (addRightsCheckboxToReplaceForms(modal)) {
+      observer.disconnect();
+    }
+  });
+  observer.observe(modal, { childList: true, subtree: true });
+  modal.addEventListener('typo3-modal-hidden', () => observer.disconnect(), { once: true });
+};
+
+document.addEventListener('typo3-modal-show', watchModal, true);
