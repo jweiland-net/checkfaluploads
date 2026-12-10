@@ -73,12 +73,18 @@ Checkbox via YAML EXT:form
       identifier: image-1-userrights
       label: 'Upload Rights'
       properties:
-        # non-official property. Needed by DynamicUploadValidatorHook. Helps to identify the checkbox
+        # non-official property. Needed by RequireUploadRightsEventListener. Helps to identify the checkbox
         checkboxType: uploadRights
         # non-official property. Enter the identifier of the image/file upload
         referenceUploadIdentifier: image-1
       validators:
-      # Do not add NotEmpty validator. It will be added dynamically in DynamicUploadValidatorHook
+      # Do not add NotEmpty validator. It will be added dynamically by RequireUploadRightsEventListener
+
+..  important::
+    Place the upload rights checkbox on the same form page as its file upload. EXT:form only validates the
+    elements of the submitted page, so a checkbox on another page is not found and the upload is accepted
+    without a confirmation. A disabled checkbox, also one inside a disabled Fieldset, GridRow or Section, is
+    ignored, as it is neither rendered nor submitted.
 
 CheckFalUploadValidator
 =======================

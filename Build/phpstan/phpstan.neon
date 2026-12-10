@@ -1,0 +1,17 @@
+includes:
+  - ../../.Build/vendor/phpstan/phpstan-phpunit/extension.neon
+  - ../../.Build/vendor/saschaegerer/phpstan-typo3/extension.neon
+
+parameters:
+  level: 9
+  phpVersion:
+    min: 80200
+    max: 80599
+  paths:
+    - ../../Classes
+    - ../../Configuration
+    - ../../Tests
+  tmpDir: ../../.Build/.cache/phpstan
+  typo3:
+    requestGetAttributeMapping:
+      route: TYPO3\CMS\Backend\Routing\Route|null

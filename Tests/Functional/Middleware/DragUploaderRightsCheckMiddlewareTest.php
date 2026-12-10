@@ -28,6 +28,10 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
  */
 class DragUploaderRightsCheckMiddlewareTest extends FunctionalTestCase
 {
+    protected array $coreExtensionsToLoad = [
+        'filelist',
+    ];
+
     protected array $testExtensionsToLoad = [
         'jweiland/checkfaluploads',
     ];
@@ -47,13 +51,16 @@ class DragUploaderRightsCheckMiddlewareTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function processLoadsJavaScriptModuleForMediaManagementModuleWhenEnabled(): void
+    public function processLoadsJavaScriptModulesForMediaManagementModuleWhenEnabled(): void
     {
+        $loadedModules = [];
         $pageRenderer = $this->createMock(PageRenderer::class);
         $pageRenderer
-            ->expects($this->once())
+            ->expects($this->exactly(2))
             ->method('loadJavaScriptModule')
-            ->with('@jweiland/checkfaluploads/drag-uploader-rights-check.js');
+            ->willReturnCallback(static function (string $module) use (&$loadedModules): void {
+                $loadedModules[] = $module;
+            });
 
         $subject = new DragUploaderRightsCheckMiddleware(
             $pageRenderer,
@@ -61,6 +68,14 @@ class DragUploaderRightsCheckMiddlewareTest extends FunctionalTestCase
         );
 
         $subject->process($this->createRequestForMediaManagementModule(), $this->createRequestHandler());
+
+        self::assertSame(
+            [
+                '@jweiland/checkfaluploads/drag-uploader-rights-check.js',
+                '@jweiland/checkfaluploads/file-replace-rights-check.js',
+            ],
+            $loadedModules,
+        );
     }
 
     #[Test]
@@ -69,7 +84,7 @@ class DragUploaderRightsCheckMiddlewareTest extends FunctionalTestCase
         $pageRenderer = $this->createMock(PageRenderer::class);
         $pageRenderer->expects($this->never())->method('loadJavaScriptModule');
 
-        $module = $this->createMock(ModuleInterface::class);
+        $module = self::createStub(ModuleInterface::class);
         $module->method('getIdentifier')->willReturn('some_other_module');
 
         $request = (new ServerRequest())->withAttribute(
@@ -85,9 +100,68 @@ class DragUploaderRightsCheckMiddlewareTest extends FunctionalTestCase
         $subject->process($request, $this->createRequestHandler());
     }
 
+    #[Test]
+    public function processLoadsJavaScriptModuleForCreateFileElementBrowserWhenEnabled(): void
+    {
+        $pageRenderer = $this->createMock(PageRenderer::class);
+        $pageRenderer
+            ->expects($this->once())
+            ->method('loadJavaScriptModule')
+            ->with('@jweiland/checkfaluploads/drag-uploader-rights-check.js');
+        $pageRenderer
+            ->expects($this->once())
+            ->method('addInlineLanguageLabelArray')
+            ->with(self::arrayHasKey('checkfaluploads.dragUploader.modalConfirm'));
+
+        $subject = new DragUploaderRightsCheckMiddleware(
+            $pageRenderer,
+            new ExtConf(),
+        );
+
+        $subject->process($this->createRequestForElementBrowser('create_file'), $this->createRequestHandler());
+    }
+
+    #[Test]
+    public function processSkipsLoadingJavaScriptModuleForCreateFileElementBrowserWhenDisabled(): void
+    {
+        $pageRenderer = $this->createMock(PageRenderer::class);
+        $pageRenderer->expects($this->never())->method('loadJavaScriptModule');
+
+        $subject = new DragUploaderRightsCheckMiddleware(
+            $pageRenderer,
+            new ExtConf(checkDragUploaderUploadRights: false),
+        );
+
+        $subject->process($this->createRequestForElementBrowser('create_file'), $this->createRequestHandler());
+    }
+
+    #[Test]
+    public function processSkipsLoadingJavaScriptModuleForFileElementBrowser(): void
+    {
+        $pageRenderer = $this->createMock(PageRenderer::class);
+        $pageRenderer->expects($this->never())->method('loadJavaScriptModule');
+
+        $subject = new DragUploaderRightsCheckMiddleware(
+            $pageRenderer,
+            new ExtConf(),
+        );
+
+        $subject->process($this->createRequestForElementBrowser('file'), $this->createRequestHandler());
+    }
+
+    private function createRequestForElementBrowser(string $mode): ServerRequestInterface
+    {
+        return (new ServerRequest())
+            ->withQueryParams(['mode' => $mode])
+            ->withAttribute(
+                'route',
+                new Route('/some/path', ['_identifier' => 'wizard_element_browser']),
+            );
+    }
+
     private function createRequestForMediaManagementModule(): ServerRequestInterface
     {
-        $module = $this->createMock(ModuleInterface::class);
+        $module = self::createStub(ModuleInterface::class);
         $module->method('getIdentifier')->willReturn('media_management');
 
         return (new ServerRequest())->withAttribute(
@@ -102,7 +176,7 @@ class DragUploaderRightsCheckMiddlewareTest extends FunctionalTestCase
         $handler
             ->expects($this->once())
             ->method('handle')
-            ->willReturn($this->createMock(ResponseInterface::class));
+            ->willReturn(self::createStub(ResponseInterface::class));
 
         return $handler;
     }

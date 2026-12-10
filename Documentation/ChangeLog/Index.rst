@@ -7,6 +7,67 @@
 ChangeLog
 =========
 
+Version 7.0.0
+=============
+
+*   [TASK] Require TYPO3 14.3 LTS. TYPO3 13 is not supported anymore, use version 6.x for TYPO3 13
+*   [TASK] Declare PHP 8.2 - 8.5 compatibility in composer.json and ext_emconf.php
+*   [TASK] Add extension version and providesPackages to composer.json (Deprecation #108345)
+*   [TASK] Migrate EXT:form hook "afterSubmit" to PSR-14 event BeforeRenderableIsValidatedEvent.
+    DynamicUploadValidatorHook was replaced by RequireUploadRightsEventListener (Breaking #107568).
+    BREAKING: The registration ``SC_OPTIONS['ext/form']['afterSubmit'][1661258175]`` was removed. Use the
+    listener identifier ``checkfaluploads/form/require-upload-rights`` to remove or replace it
+*   [TASK] Migrate EXT:form hook "afterBuildingFinished" to PSR-14 event AfterFormIsBuiltEvent.
+    ReplacePlaceholderHook was replaced by ReplaceUploadRightsLabelEventListener (Breaking #98239).
+    BREAKING: The registration ``SC_OPTIONS['ext/form']['afterBuildingFinished'][1661929818]`` was removed. Use
+    the listener identifier ``checkfaluploads/form/replace-upload-rights-label`` to remove or replace it
+*   [BUGFIX] EXT:form: Support the upload value shapes of TYPO3 14 (``__submittedFiles``) and "multiple" uploads.
+    Already accepted files are kept, if the form is sent again; only new, unconfirmed files are removed
+*   [BUGFIX] EXT:form: A request without the upload rights checkbox field is not treated as confirmed anymore.
+    Fluid always renders a hidden field for the checkbox, so only a crafted request could skip the check.
+    A disabled upload rights checkbox is ignored, as it cannot be confirmed. This includes a checkbox inside a
+    disabled Fieldset, GridRow or Section
+*   [BUGFIX] EXT:form: Drop files of a "multiple" upload, which failed to upload
+*   [BUGFIX] EXT:form: If several upload rights checkboxes reference the same upload, skip disabled ones and use
+    the first enabled checkbox
+*   [BUGFIX] EXT:form: Check every PSR-7 UploadedFileInterface implementation, not only the core UploadedFile
+*   [BUGFIX] EXT:form: Accept an upload rights checkbox with a custom ``value`` property. Only the value ``1`` was
+    accepted before
+*   [BUGFIX] File List drag & drop: The first drop after confirming the upload rights uploaded nothing, as the
+    browser had already emptied the files of the original drop. The files are copied before the rights modal opens
+*   [TASK] The DragUploader rights check only watches the body of the element browser for new upload buttons instead
+    of every DOM change of the page
+*   [TASK] EXT:form: Document that the upload rights checkbox must be on the same form page as its file upload
+*   [TASK] Move the inspection of EXT:form upload values to FileUploadValueService and add unit tests
+*   [BUGFIX] EXT:form: Resolve the upload rights checkbox of an identifier with dots (e.g. ``rights.image``) the
+    same way as EXT:form does
+*   [TASK] Add EXT:form to the suggested extensions in ext_emconf.php
+*   [BUGFIX] Require the upload rights checkbox in the "Replace file" modal of the TYPO3 14 File List
+    module and the file tree context menu. Without it, every file replacement was rejected. Controlled by the
+    setting ``checkDragUploaderUploadRights``
+*   [BUGFIX] Require the upload rights confirmation in the "New File" dialog of the TYPO3 14 File List module.
+    TYPO3 14 moved the upload button of the File List module into this dialog. Without the confirmation,
+    every upload from it was rejected. Also after switching to another folder inside the dialog.
+    Controlled by the setting ``checkDragUploaderUploadRights``
+*   [BUGFIX] Add the upload rights checkbox to the upload form in the "File" tab of the link browser
+    (e.g. opened from the RTE or a link field). Without it, every upload from there was rejected. Controlled by
+    the setting ``checkElementBrowserUploadRights``
+*   [TASK] BREAKING: Remove the File List template overrides ``Resources/Private/OverwriteFilelist/`` and
+    ``Configuration/page.tsconfig`` (``templates.typo3/cms-filelist.1693573969``). The overridden templates do not
+    exist in TYPO3 14 anymore. Integrators extending these templates must drop their overrides
+*   [TASK] UserMarkedCheckboxForRightsEventListener does not require ExtendedFileUtility in its constructor anymore
+*   [BUGFIX] Prevent TypeErrors on missing translations, a missing frontend user aspect and a missing
+    backend user uid
+*   [TASK] Write sys_log entries with SysLog constants instead of magic numbers
+*   [TASK] Add PHPStan level 9 and fix the CGL path excludes and the composer normalize dry-run in runTests.sh
+*   [TASK] Run the tests without notices or deprecations on PHPUnit 11 and 12: use test stubs for mocks without
+    expectations and replace the deprecated ``cacheResult`` setting in the PHPUnit configurations with
+    ``cacheDirectory``
+*   [TASK] The "Replace file" rights check only reacts to opened modals instead of observing every DOM change of
+    the backend
+*   [TASK] Document why RequireUploadRightsEventListener creates its NotEmptyValidator with makeInstance() and
+    initialize its default options
+
 Version 6.0.3
 =============
 

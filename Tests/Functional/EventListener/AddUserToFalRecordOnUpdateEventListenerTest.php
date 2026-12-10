@@ -31,6 +31,10 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
  */
 class AddUserToFalRecordOnUpdateEventListenerTest extends FunctionalTestCase
 {
+    protected array $coreExtensionsToLoad = [
+        'filelist',
+    ];
+
     protected array $testExtensionsToLoad = [
         'jweiland/checkfaluploads',
     ];
@@ -111,7 +115,7 @@ class AddUserToFalRecordOnUpdateEventListenerTest extends FunctionalTestCase
         $GLOBALS['TYPO3_REQUEST'] = (new ServerRequest())
             ->withAttribute('applicationType', SystemEnvironmentBuilder::REQUESTTYPE_FE);
 
-        $frontendUser = $this->createMock(FrontendUserAuthentication::class);
+        $frontendUser = self::createStub(FrontendUserAuthentication::class);
         $frontendUser->user = ['uid' => $userId];
 
         $context = new Context();
@@ -127,7 +131,7 @@ class AddUserToFalRecordOnUpdateEventListenerTest extends FunctionalTestCase
                 'identifier' => '/image.jpg',
                 'name' => 'image.jpg',
             ],
-            $this->createMock(ResourceStorage::class),
+            self::createStub(ResourceStorage::class),
         );
 
         return new AfterFileUpdatedInIndexEvent($file, ['uid' => 1], []);
@@ -137,13 +141,17 @@ class AddUserToFalRecordOnUpdateEventListenerTest extends FunctionalTestCase
     {
         $connection = GeneralUtility::makeInstance(ConnectionPool::class)->getConnectionForTable('sys_file');
 
-        return (int)$connection->select(['cruser_id'], 'sys_file', ['uid' => 1])->fetchOne();
+        $cruserId = $connection->select(['cruser_id'], 'sys_file', ['uid' => 1])->fetchOne();
+
+        return is_numeric($cruserId) ? (int)$cruserId : 0;
     }
 
     private function getFeCruserIdOfFile(): int
     {
         $connection = GeneralUtility::makeInstance(ConnectionPool::class)->getConnectionForTable('sys_file');
 
-        return (int)$connection->select(['fe_cruser_id'], 'sys_file', ['uid' => 1])->fetchOne();
+        $feCruserId = $connection->select(['fe_cruser_id'], 'sys_file', ['uid' => 1])->fetchOne();
+
+        return is_numeric($feCruserId) ? (int)$feCruserId : 0;
     }
 }
