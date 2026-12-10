@@ -42,7 +42,7 @@ const buildRightsCheckbox = () => {
   const label = document.createElement('label');
   label.htmlFor = CHECKBOX_ID;
   label.classList.add('form-check-label');
-  label.textContent = TYPO3?.lang?.['checkfaluploads.dragUploader.fileRights.title'] || FALLBACK_LABEL;
+  label.textContent = globalThis.TYPO3?.lang?.['checkfaluploads.dragUploader.fileRights.title'] || FALLBACK_LABEL;
 
   wrapper.append(checkbox, label);
   return wrapper;

@@ -12,9 +12,11 @@ declare(strict_types=1);
 namespace JWeiland\Checkfaluploads\Tests\Functional\EventListener\Form;
 
 use JWeiland\Checkfaluploads\EventListener\Form\RequireUploadRightsEventListener;
+use JWeiland\Checkfaluploads\Service\FileUploadValueService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
+use Psr\Http\Message\UploadedFileInterface;
 use TYPO3\CMS\Core\Http\UploadedFile;
 use TYPO3\CMS\Extbase\Mvc\RequestInterface;
 use TYPO3\CMS\Extbase\Validation\Validator\NotEmptyValidator;
@@ -54,7 +56,7 @@ class RequireUploadRightsEventListenerTest extends FunctionalTestCase
 
         $this->formRuntimeMock = self::createStub(FormRuntime::class);
 
-        $this->subject = new RequireUploadRightsEventListener();
+        $this->subject = new RequireUploadRightsEventListener(new FileUploadValueService());
     }
 
     public function tearDown(): void
@@ -765,6 +767,105 @@ class RequireUploadRightsEventListenerTest extends FunctionalTestCase
                     '__submittedFiles' => $submittedFiles,
                 ],
                 ['CheckboxIdentifier' => '1'],
+            ),
+        );
+    }
+
+    #[Test]
+    public function invokeWithDisabledAndEnabledCheckboxForSameUploadWillUseEnabledCheckbox(): void
+    {
+        $disabledCheckboxStub = self::createStub(GenericFormElement::class);
+        $disabledCheckboxStub
+            ->method('getType')
+            ->willReturn('Checkbox');
+        $disabledCheckboxStub
+            ->method('getProperties')
+            ->willReturn([
+                'checkboxType' => 'uploadRights',
+                'referenceUploadIdentifier' => 'FileUploadIdentifier',
+            ]);
+        $disabledCheckboxStub
+            ->method('isEnabled')
+            ->willReturn(false);
+
+        $enabledCheckboxMock = $this->createMock(GenericFormElement::class);
+        $enabledCheckboxMock
+            ->method('getType')
+            ->willReturn('Checkbox');
+        $enabledCheckboxMock
+            ->method('getProperties')
+            ->willReturn([
+                'checkboxType' => 'uploadRights',
+                'referenceUploadIdentifier' => 'FileUploadIdentifier',
+            ]);
+        $enabledCheckboxMock
+            ->method('isEnabled')
+            ->willReturn(true);
+        $enabledCheckboxMock
+            ->method('getIdentifier')
+            ->willReturn('EnabledCheckboxIdentifier');
+        $enabledCheckboxMock
+            ->expects($this->once())
+            ->method('addValidator')
+            ->with(self::isInstanceOf(NotEmptyValidator::class));
+
+        $pageStub = self::createStub(Page::class);
+        $pageStub
+            ->method('getElementsRecursively')
+            ->willReturn([$disabledCheckboxStub, $enabledCheckboxMock]);
+
+        $fileUploadStub = self::createStub(FileUpload::class);
+        $fileUploadStub
+            ->method('getParentRenderable')
+            ->willReturn($pageStub);
+        $fileUploadStub
+            ->method('getIdentifier')
+            ->willReturn('FileUploadIdentifier');
+
+        self::assertNull(
+            $this->dispatchEvent(
+                $this->formRuntimeMock,
+                $fileUploadStub,
+                $this->createUploadedFileStub(UPLOAD_ERR_OK),
+                ['EnabledCheckboxIdentifier' => ''],
+            ),
+        );
+    }
+
+    #[Test]
+    public function invokeWithOtherUploadedFileImplementationAndDeactivatedCheckboxWillReturnNull(): void
+    {
+        $uploadedFile = self::createStub(UploadedFileInterface::class);
+        $uploadedFile
+            ->method('getError')
+            ->willReturn(UPLOAD_ERR_OK);
+
+        self::assertNull(
+            $this->dispatchEvent(
+                $this->formRuntimeMock,
+                $this->createFileUploadWithRightsCheckbox(true),
+                $uploadedFile,
+                ['CheckboxIdentifier' => ''],
+            ),
+        );
+    }
+
+    #[Test]
+    public function invokeWithAcceptedFilesAndFailedNewUploadWillRemoveFailedUpload(): void
+    {
+        $submittedFiles = [
+            0 => ['submittedFile' => ['resourcePointer' => 'file:23']],
+        ];
+
+        self::assertSame(
+            ['__submittedFiles' => $submittedFiles],
+            $this->dispatchEvent(
+                $this->formRuntimeMock,
+                $this->createFileUploadWithRightsCheckbox(false),
+                [
+                    0 => $this->createUploadedFileStub(UPLOAD_ERR_PARTIAL),
+                    '__submittedFiles' => $submittedFiles,
+                ],
             ),
         );
     }

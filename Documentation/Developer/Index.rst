@@ -80,6 +80,12 @@ Checkbox via YAML EXT:form
       validators:
       # Do not add NotEmpty validator. It will be added dynamically by RequireUploadRightsEventListener
 
+..  important::
+    Place the upload rights checkbox on the same form page as its file upload. EXT:form only validates the
+    elements of the submitted page, so a checkbox on another page is not found and the upload is accepted
+    without a confirmation. A disabled checkbox, also one inside a disabled Fieldset, GridRow or Section, is
+    ignored, as it is neither rendered nor submitted.
+
 CheckFalUploadValidator
 =======================
 

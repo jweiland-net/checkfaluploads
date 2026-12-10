@@ -27,7 +27,12 @@ Version 7.0.0
     Fluid always renders a hidden field for the checkbox, so only a crafted request could skip the check.
     A disabled upload rights checkbox is ignored, as it cannot be confirmed. This includes a checkbox inside a
     disabled Fieldset, GridRow or Section
-*   [BUGFIX] EXT:form: Drop files of a confirmed "multiple" upload, which failed to upload
+*   [BUGFIX] EXT:form: Drop files of a "multiple" upload, which failed to upload
+*   [BUGFIX] EXT:form: If several upload rights checkboxes reference the same upload, skip disabled ones and use
+    the first enabled checkbox
+*   [BUGFIX] EXT:form: Check every PSR-7 UploadedFileInterface implementation, not only the core UploadedFile
+*   [TASK] EXT:form: Document that the upload rights checkbox must be on the same form page as its file upload
+*   [TASK] Move the inspection of EXT:form upload values to FileUploadValueService and add unit tests
 *   [BUGFIX] EXT:form: Resolve the upload rights checkbox of an identifier with dots (e.g. ``rights.image``) the
     same way as EXT:form does
 *   [TASK] Add EXT:form to the suggested extensions in ext_emconf.php

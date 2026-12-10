@@ -11,8 +11,9 @@ declare(strict_types=1);
 
 namespace JWeiland\Checkfaluploads\EventListener\Form;
 
+use JWeiland\Checkfaluploads\Service\FileUploadValueService;
+use Psr\Http\Message\UploadedFileInterface;
 use TYPO3\CMS\Core\Attribute\AsEventListener;
-use TYPO3\CMS\Core\Http\UploadedFile;
 use TYPO3\CMS\Core\Utility\ArrayUtility;
 use TYPO3\CMS\Core\Utility\Exception\MissingArrayPathException;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -27,9 +28,16 @@ use TYPO3\CMS\Form\Event\BeforeRenderableIsValidatedEvent;
  * Add a dynamic validator to EXT:form: only accept an uploaded file, if the related upload rights checkbox is set.
  *
  * Replaces the former "afterSubmit" hook, which was removed with TYPO3 14 (#107568).
+ *
+ * The upload rights checkbox must be on the same form page as its FileUpload element: only that page is
+ * validated when it is submitted, so a checkbox on another page is not found and cannot be enforced.
  */
 final readonly class RequireUploadRightsEventListener
 {
+    public function __construct(
+        private FileUploadValueService $fileUploadValueService,
+    ) {}
+
     #[AsEventListener(
         identifier: 'checkfaluploads/form/require-upload-rights',
     )]
@@ -41,7 +49,7 @@ final readonly class RequireUploadRightsEventListener
         }
 
         $elementValue = $event->value;
-        if ($elementValue !== null && !is_array($elementValue) && !$elementValue instanceof UploadedFile) {
+        if ($elementValue !== null && !is_array($elementValue) && !$elementValue instanceof UploadedFileInterface) {
             return;
         }
 
@@ -53,51 +61,49 @@ final readonly class RequireUploadRightsEventListener
     }
 
     /**
-     * Only a new upload (UploadedFile) requires the user-rights checkbox.
-     *
-     * Value shapes of a FileUpload element in TYPO3 14 (see UploadedResourceViewHelper and
-     * Extbase RequestBuilder, which merges uploaded files into the request arguments):
-     * - null: nothing uploaded
-     * - UploadedFile: a new single file upload
-     * - ['__submittedFiles' => [['submittedFile' => ['resourcePointer' => '...']], ...]]: no new upload, but files
-     *   which were already accepted before (form re-submitted after a validation error of another element, or a
-     *   record with an already assigned file)
-     * - [0 => UploadedFile, 1 => UploadedFile, '__submittedFiles' => [...]]: new files of a "multiple" upload,
-     *   optionally next to already accepted files
-     * - ['submittedFile' => ['resourcePointer' => '...']]: legacy shape of an already accepted file
+     * Only a new upload requires the user-rights checkbox. For the value shapes see FileUploadValueService.
      *
      * Already accepted files never require a new confirmation. If new files are not confirmed, only the new
-     * files are removed from the value, already accepted files are kept.
+     * files are removed from the value, already accepted files are kept. Files which failed to upload are
+     * always removed.
      *
-     * @param array<mixed>|UploadedFile|null $elementValue
+     * @param array<mixed>|UploadedFileInterface|null $elementValue
      * @param array<string, mixed> $requestArguments
-     * @return array<mixed>|UploadedFile|null
+     * @return array<mixed>|UploadedFileInterface|null
      */
     private function updateElementValueOnError(
-        array|UploadedFile|null $elementValue,
+        array|UploadedFileInterface|null $elementValue,
         FileUpload $fileUpload,
         array $requestArguments,
-    ): array|UploadedFile|null {
+    ): array|UploadedFileInterface|null {
         // Early return, if no file was uploaded or the single upload has failed
-        if ($elementValue === null || ($elementValue instanceof UploadedFile && !$this->isSuccessfulUpload($elementValue))) {
+        if (
+            $elementValue === null
+            || ($elementValue instanceof UploadedFileInterface
+                && !$this->fileUploadValueService->isSuccessfulUpload($elementValue))
+        ) {
             return null;
         }
 
         // Early return, if no new file was uploaded. Keep already accepted files, drop everything else
-        if (is_array($elementValue) && !$this->containsNewUpload($elementValue)) {
-            return $this->hasAcceptedFiles($elementValue) ? $elementValue : null;
+        if (is_array($elementValue) && !$this->fileUploadValueService->containsNewUpload($elementValue)) {
+            return $this->fileUploadValueService->hasAcceptedFiles($elementValue)
+                ? $this->fileUploadValueService->removeFailedUploads($elementValue)
+                : null;
         }
 
         // Confirmed: keep the value, but drop files of a "multiple" upload which failed to upload
         if ($this->isUploadConfirmed($fileUpload, $requestArguments)) {
-            return is_array($elementValue) ? $this->removeFailedUploads($elementValue) : $elementValue;
+            return is_array($elementValue)
+                ? $this->fileUploadValueService->removeFailedUploads($elementValue)
+                : $elementValue;
         }
 
         // Checkbox isn't activated: Remove the new uploaded files from request, keep already accepted files
         if (is_array($elementValue)) {
-            $acceptedFiles = $this->removeNewUploads($elementValue);
+            $acceptedFiles = $this->fileUploadValueService->removeNewUploads($elementValue);
 
-            return $this->hasAcceptedFiles($acceptedFiles) ? $acceptedFiles : null;
+            return $this->fileUploadValueService->hasAcceptedFiles($acceptedFiles) ? $acceptedFiles : null;
         }
 
         return null;
@@ -145,9 +151,13 @@ final readonly class RequireUploadRightsEventListener
                 continue;
             }
 
-            if ($elementProperties['referenceUploadIdentifier'] === $fileUpload->getIdentifier()) {
-                // A disabled checkbox is neither rendered nor submitted, so it cannot be confirmed
-                return $this->isRenderableEnabled($possibleCheckboxElement) ? $possibleCheckboxElement : null;
+            // A disabled checkbox is neither rendered nor submitted, so it cannot be confirmed. Skip it, another
+            // checkbox for the same upload (e.g. enabled by a form variant) may still be enabled.
+            if (
+                $elementProperties['referenceUploadIdentifier'] === $fileUpload->getIdentifier()
+                && $this->isRenderableEnabled($possibleCheckboxElement)
+            ) {
+                return $possibleCheckboxElement;
             }
         }
 
@@ -169,49 +179,6 @@ final readonly class RequireUploadRightsEventListener
         return $this->getPageElement($parentElement);
     }
 
-    private function isSuccessfulUpload(UploadedFile $uploadedFile): bool
-    {
-        return $uploadedFile->getError() === UPLOAD_ERR_OK;
-    }
-
-    /**
-     * @param array<mixed> $elementValue
-     */
-    private function containsNewUpload(array $elementValue): bool
-    {
-        foreach ($elementValue as $value) {
-            if ($value instanceof UploadedFile && $this->isSuccessfulUpload($value)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * @param array<mixed> $elementValue
-     * @return array<mixed>
-     */
-    private function removeNewUploads(array $elementValue): array
-    {
-        return array_filter(
-            $elementValue,
-            static fn(mixed $value): bool => !$value instanceof UploadedFile,
-        );
-    }
-
-    /**
-     * @param array<mixed> $elementValue
-     * @return array<mixed>
-     */
-    private function removeFailedUploads(array $elementValue): array
-    {
-        return array_filter(
-            $elementValue,
-            fn(mixed $value): bool => !$value instanceof UploadedFile || $this->isSuccessfulUpload($value),
-        );
-    }
-
     /**
      * Same check as FormRuntime::isRenderableEnabled(): an element is only rendered and submitted, if the
      * element itself and all its parents (e.g. a Fieldset, GridRow or Section) are enabled.
@@ -229,42 +196,6 @@ final readonly class RequireUploadRightsEventListener
         }
 
         return true;
-    }
-
-    /**
-     * @param array<mixed> $elementValue
-     */
-    private function hasAcceptedFiles(array $elementValue): bool
-    {
-        // Legacy shape: ['submittedFile' => ['resourcePointer' => '...']]
-        if ($this->hasResourcePointer($elementValue)) {
-            return true;
-        }
-
-        // TYPO3 14 shape: ['__submittedFiles' => [['submittedFile' => ['resourcePointer' => '...']], ...]]
-        $submittedFiles = $elementValue['__submittedFiles'] ?? null;
-        if (!is_array($submittedFiles)) {
-            return false;
-        }
-
-        foreach ($submittedFiles as $submittedFile) {
-            if (is_array($submittedFile) && $this->hasResourcePointer($submittedFile)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * @param array<mixed> $value
-     */
-    private function hasResourcePointer(array $value): bool
-    {
-        $submittedFile = $value['submittedFile'] ?? null;
-        $resourcePointer = is_array($submittedFile) ? ($submittedFile['resourcePointer'] ?? '') : '';
-
-        return is_scalar($resourcePointer) && (string)$resourcePointer !== '';
     }
 
     /**
