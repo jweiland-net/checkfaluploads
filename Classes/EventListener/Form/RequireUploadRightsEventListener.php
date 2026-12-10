@@ -294,8 +294,18 @@ final readonly class RequireUploadRightsEventListener
             : '';
     }
 
+    /**
+     * Extbase validators are stateful prototypes: each one carries its own options, request and
+     * result, so a new instance is needed for every element it is attached to. Constructor
+     * injection would share one instance, and the Extbase ValidatorResolver, which creates
+     * validators the same way, is marked @internal. So this follows what ValidatorResolver does:
+     * makeInstance() plus setOptions() to initialize the validator's default options.
+     */
     private function getNotEmptyValidator(): NotEmptyValidator
     {
-        return GeneralUtility::makeInstance(NotEmptyValidator::class);
+        $validator = GeneralUtility::makeInstance(NotEmptyValidator::class);
+        $validator->setOptions([]);
+
+        return $validator;
     }
 }

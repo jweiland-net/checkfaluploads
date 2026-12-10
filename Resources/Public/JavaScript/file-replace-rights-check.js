@@ -4,15 +4,19 @@
  * Without the "userHasRights" field, EXT:checkfaluploads' UserMarkedCheckboxForRightsEventListener rejects
  * every replace.
  *
- * This module adds the rights checkbox to that form as soon as the modal renders it. The checkbox is
+ * This module adds the rights checkbox to that form as soon as the modal is shown. The checkbox is
  * "required", so the browser's own form validation blocks the submit until it is checked. Core builds
  * the posted FormData from the form, so the checked value is sent as "userHasRights" without patching
  * any request.
  *
  * The modal is always rendered into the top backend frame, also when opened from the context menu of the
  * file tree. So this module is loaded once into the top frame, see LoadFileReplaceRightsCheckEventListener.
+ *
+ * Instead of observing every DOM change of the backend for the whole session, it only reacts to
+ * TYPO3's own modal events: "typo3-modal-shown" is dispatched on each modal once it is displayed.
+ * The listener uses the capture phase on the document, so it receives the event no matter whether
+ * it bubbles. "modal-updated" covers modals whose content is replaced while they are open.
  */
-import DocumentService from '@typo3/core/document-service.js';
 
 const REPLACE_FORM_SELECTOR = 'form#file-list-replace-form';
 const CHECKBOX_ID = 'checkfaluploads-replace-user-has-rights';
@@ -46,19 +50,12 @@ const addRightsCheckbox = (form) => {
   form.append(buildRightsCheckbox());
 };
 
-const addRightsCheckboxToReplaceForms = (node) => {
-  if (!(node instanceof Element)) {
+const addRightsCheckboxToReplaceForms = (event) => {
+  if (!(event.target instanceof Element)) {
     return;
   }
-  if (node.matches(REPLACE_FORM_SELECTOR)) {
-    addRightsCheckbox(node);
-    return;
-  }
-  node.querySelectorAll(REPLACE_FORM_SELECTOR).forEach(addRightsCheckbox);
+  event.target.querySelectorAll(REPLACE_FORM_SELECTOR).forEach(addRightsCheckbox);
 };
 
-DocumentService.ready().then(() => {
-  new MutationObserver((mutations) => {
-    mutations.forEach((mutation) => mutation.addedNodes.forEach(addRightsCheckboxToReplaceForms));
-  }).observe(document.body, { childList: true, subtree: true });
-});
+document.addEventListener('typo3-modal-shown', addRightsCheckboxToReplaceForms, true);
+document.addEventListener('modal-updated', addRightsCheckboxToReplaceForms, true);
