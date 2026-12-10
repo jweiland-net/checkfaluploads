@@ -111,12 +111,13 @@ final readonly class UserMarkedCheckboxForRightsEventListener
     }
 
     /**
-     * The classic, non-AJAX upload form (ElementBrowser popup, and the currently unprotected
-     * folder/row upload actions) is submitted through the "tce_file" route and gated by the
-     * ElementBrowser rights setting. Every other backend upload path - most notably DragUploader,
-     * used in both the File List module and FormEngine's inline "Select & upload files" - is
-     * submitted through the same ajax endpoint with nothing in the request telling them apart,
-     * so those two share a single combined switch instead, see
+     * The classic, non-AJAX upload form (ResourceUtilityRenderer::uploadForm() in the "file" element
+     * browser popup and in the "File" tab of the link browser) is submitted through the "tce_file"
+     * route and gated by the ElementBrowser rights setting. Every other backend upload path is an AJAX
+     * request: the DragUploader (File List drag & drop, the File List "New File" dialog and FormEngine's
+     * "Select & upload files") posts to "file_process", and the "Replace file" modal posts to
+     * "resource_replace". Nothing in the "file_process" request tells the DragUploader surfaces apart,
+     * so all of them share a single combined switch instead, see
      * ExtConf::isDragUploaderUploadRightsCheckEnabled().
      */
     private function isUploadRightsCheckEnabledForCurrentRoute(): bool

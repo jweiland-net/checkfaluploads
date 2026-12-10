@@ -21,7 +21,8 @@ use TYPO3\CMS\Core\Page\PageRenderer;
  *
  * The modal is rendered in the top backend frame and can be opened from the File List module and from the
  * context menu of the file tree, even if the content frame shows another module. So the module is loaded
- * once into the top frame (backend main page) instead of into the File List module.
+ * into the top frame (backend main page). DragUploaderRightsCheckMiddleware additionally loads it into the
+ * File List module, for the case that the module runs outside the backend frameset.
  *
  * Gated by the DragUploader switch, as UserMarkedCheckboxForRightsEventListener applies that switch
  * to the "resource_replace" AJAX route.
