@@ -23,7 +23,6 @@
 import DocumentService from '@typo3/core/document-service.js';
 import { openRightsModal, patchFileProcessRequests } from '@jweiland/checkfaluploads/rights-check-modal.js';
 
-const DROPZONE_SELECTOR = '.t3js-drag-uploader';
 const UPLOAD_TRIGGER_SELECTOR = '.t3js-drag-uploader-trigger';
 
 // Confirmed once per page load - re-asking on every single upload inside the same visit
@@ -31,16 +30,33 @@ const UPLOAD_TRIGGER_SELECTOR = '.t3js-drag-uploader-trigger';
 let rightsConfirmed = false;
 
 const relabelTrigger = (trigger) => {
+  if (trigger.dataset.checkfaluploadsRelabeled === '1') {
+    return;
+  }
+  trigger.dataset.checkfaluploadsRelabeled = '1';
   trigger.append(document.createTextNode('…'));
 };
 
-DocumentService.ready().then(() => {
-  const dropzone = document.querySelector(DROPZONE_SELECTOR);
-  if (dropzone === null) {
+const relabelTriggersIn = (node) => {
+  if (!(node instanceof Element)) {
     return;
   }
+  if (node.matches(UPLOAD_TRIGGER_SELECTOR)) {
+    relabelTrigger(node);
+  }
+  node.querySelectorAll(UPLOAD_TRIGGER_SELECTOR).forEach(relabelTrigger);
+};
 
+// No early return if the page has no DragUploader yet: DragUploader initializes dropzones that
+// are added later (e.g. the "New File" dialog swaps its body via AJAX when the user opens another
+// folder, and only renders a dropzone for writable folders). The click/drop listeners below are
+// delegated to the document, so they also cover dropzones and triggers added after page load.
+DocumentService.ready().then(() => {
   document.querySelectorAll(UPLOAD_TRIGGER_SELECTOR).forEach(relabelTrigger);
+  new MutationObserver((mutations) => {
+    mutations.forEach((mutation) => mutation.addedNodes.forEach(relabelTriggersIn));
+  }).observe(document.body, { childList: true, subtree: true });
+
   patchFileProcessRequests(() => rightsConfirmed);
 
   // Capture phase runs before DragUploader's own (bubbling) listeners on the same elements,

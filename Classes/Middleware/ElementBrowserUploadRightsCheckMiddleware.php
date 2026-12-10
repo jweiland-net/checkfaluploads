@@ -24,7 +24,8 @@ use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
  * Loads the JS module which adds a "user has rights" checkbox to the classic upload form
  * (TYPO3\CMS\Backend\View\FolderUtilityRenderer::uploadForm()) rendered inside the "file" element
  * browser popup (TYPO3\CMS\Filelist\ElementBrowser\FileBrowser), e.g. reached via FormEngine's
- * "Select & upload files" / "Add media file" buttons or the RTE link wizard.
+ * "Select & upload files" / "Add media file" buttons, and inside the "file" tab of the link browser
+ * (TYPO3\CMS\Filelist\LinkHandler\FileLinkHandler, route "wizard_link"), e.g. reached via the RTE.
  *
  * That form is plain, non-AJAX, server-rendered HTML with no PSR-14 event around it to hook a
  * checkbox into, so - same reasoning as DragUploaderRightsCheckMiddleware - a middleware loading
@@ -35,7 +36,10 @@ use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
  */
 final readonly class ElementBrowserUploadRightsCheckMiddleware implements MiddlewareInterface
 {
-    private const ROUTE_IDENTIFIER = 'wizard_element_browser';
+    private const ROUTE_IDENTIFIERS = [
+        'wizard_element_browser',
+        'wizard_link',
+    ];
 
     public function __construct(
         private PageRenderer $pageRenderer,
@@ -49,7 +53,7 @@ final readonly class ElementBrowserUploadRightsCheckMiddleware implements Middle
         }
 
         $route = $request->getAttribute('route');
-        if ($route instanceof Route && $route->getOption('_identifier') === self::ROUTE_IDENTIFIER) {
+        if ($route instanceof Route && in_array($route->getOption('_identifier'), self::ROUTE_IDENTIFIERS, true)) {
             $this->pageRenderer->loadJavaScriptModule('@jweiland/checkfaluploads/element-browser-upload-rights-check.js');
             $this->pageRenderer->addInlineLanguageLabelArray([
                 'checkfaluploads.dragUploader.fileRights.title' => $this->extConf->getLabelForUserRights(),

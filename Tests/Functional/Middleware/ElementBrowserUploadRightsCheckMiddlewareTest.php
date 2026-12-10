@@ -67,6 +67,28 @@ class ElementBrowserUploadRightsCheckMiddlewareTest extends FunctionalTestCase
     }
 
     #[Test]
+    public function processLoadsJavaScriptModuleForLinkBrowserRouteWhenEnabled(): void
+    {
+        $pageRenderer = $this->createMock(PageRenderer::class);
+        $pageRenderer
+            ->expects($this->once())
+            ->method('loadJavaScriptModule')
+            ->with('@jweiland/checkfaluploads/element-browser-upload-rights-check.js');
+
+        $subject = new ElementBrowserUploadRightsCheckMiddleware(
+            $pageRenderer,
+            new ExtConf(),
+        );
+
+        $request = (new ServerRequest())->withAttribute(
+            'route',
+            new Route('/some/path', ['_identifier' => 'wizard_link']),
+        );
+
+        $subject->process($request, $this->createRequestHandler());
+    }
+
+    #[Test]
     public function processSkipsLoadingJavaScriptModuleForUnrelatedRoute(): void
     {
         $pageRenderer = $this->createMock(PageRenderer::class);

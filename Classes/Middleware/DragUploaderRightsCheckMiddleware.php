@@ -42,6 +42,12 @@ use TYPO3\CMS\Filelist\ElementBrowser\CreateFileBrowser;
  * which renders a DragUploader with its own "Select & upload files" trigger. That dialog posts
  * to the same "file_process" AJAX route as the File List module, so the same JS module and the
  * same switch apply to it.
+ *
+ * The File List module additionally gets the JS module for the "Replace file" modal. It is loaded
+ * into the backend main page by LoadFileReplaceRightsCheckEventListener, as the modal renders in
+ * the top frame. If the File List module is opened outside the backend frameset (e.g. its module
+ * URL in a new browser tab), the modal renders in the module's own window, which needs the module
+ * too. The JS module never adds a second checkbox to the same form.
  */
 final readonly class DragUploaderRightsCheckMiddleware implements MiddlewareInterface
 {
@@ -60,7 +66,8 @@ final readonly class DragUploaderRightsCheckMiddleware implements MiddlewareInte
             return $handler->handle($request);
         }
 
-        if ($this->isFileListModule($request) || $this->isCreateFileElementBrowser($request)) {
+        $isFileListModule = $this->isFileListModule($request);
+        if ($isFileListModule || $this->isCreateFileElementBrowser($request)) {
             $this->pageRenderer->loadJavaScriptModule('@jweiland/checkfaluploads/drag-uploader-rights-check.js');
             $this->pageRenderer->addInlineLanguageLabelArray([
                 'checkfaluploads.dragUploader.fileRights.title' => $this->extConf->getLabelForUserRights(),
@@ -75,6 +82,10 @@ final readonly class DragUploaderRightsCheckMiddleware implements MiddlewareInte
                     'checkfaluploads',
                 ),
             ]);
+        }
+
+        if ($isFileListModule) {
+            $this->pageRenderer->loadJavaScriptModule('@jweiland/checkfaluploads/file-replace-rights-check.js');
         }
 
         return $handler->handle($request);

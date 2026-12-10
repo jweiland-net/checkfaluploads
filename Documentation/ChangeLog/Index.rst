@@ -28,7 +28,11 @@ Version 7.0.0
     setting ``checkDragUploaderUploadRights``
 *   [BUGFIX] Require the upload rights confirmation in the "New File" dialog of the TYPO3 14 File List module.
     TYPO3 14 moved the upload button of the File List module into this dialog. Without the confirmation,
-    every upload from it was rejected. Controlled by the setting ``checkDragUploaderUploadRights``
+    every upload from it was rejected. Also after switching to another folder inside the dialog.
+    Controlled by the setting ``checkDragUploaderUploadRights``
+*   [BUGFIX] Add the upload rights checkbox to the upload form in the "File" tab of the link browser
+    (e.g. opened from the RTE or a link field). Without it, every upload from there was rejected. Controlled by
+    the setting ``checkElementBrowserUploadRights``
 *   [TASK] BREAKING: Remove the File List template overrides ``Resources/Private/OverwriteFilelist/`` and
     ``Configuration/page.tsconfig`` (``templates.typo3/cms-filelist.1693573969``). The overridden templates do not
     exist in TYPO3 14 anymore. Integrators extending these templates must drop their overrides

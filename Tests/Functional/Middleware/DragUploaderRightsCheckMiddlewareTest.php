@@ -51,13 +51,16 @@ class DragUploaderRightsCheckMiddlewareTest extends FunctionalTestCase
     }
 
     #[Test]
-    public function processLoadsJavaScriptModuleForMediaManagementModuleWhenEnabled(): void
+    public function processLoadsJavaScriptModulesForMediaManagementModuleWhenEnabled(): void
     {
+        $loadedModules = [];
         $pageRenderer = $this->createMock(PageRenderer::class);
         $pageRenderer
-            ->expects($this->once())
+            ->expects($this->exactly(2))
             ->method('loadJavaScriptModule')
-            ->with('@jweiland/checkfaluploads/drag-uploader-rights-check.js');
+            ->willReturnCallback(static function (string $module) use (&$loadedModules): void {
+                $loadedModules[] = $module;
+            });
 
         $subject = new DragUploaderRightsCheckMiddleware(
             $pageRenderer,
@@ -65,6 +68,14 @@ class DragUploaderRightsCheckMiddlewareTest extends FunctionalTestCase
         );
 
         $subject->process($this->createRequestForMediaManagementModule(), $this->createRequestHandler());
+
+        self::assertSame(
+            [
+                '@jweiland/checkfaluploads/drag-uploader-rights-check.js',
+                '@jweiland/checkfaluploads/file-replace-rights-check.js',
+            ],
+            $loadedModules,
+        );
     }
 
     #[Test]
