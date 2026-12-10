@@ -124,7 +124,7 @@ final readonly class RequireUploadRightsEventListener
             return true;
         }
 
-        if ($this->isCheckboxElementActivated($relatedCheckboxForFileUpload->getIdentifier(), $requestArguments)) {
+        if ($this->isCheckboxElementActivated($relatedCheckboxForFileUpload, $requestArguments)) {
             return true;
         }
 
@@ -199,11 +199,18 @@ final readonly class RequireUploadRightsEventListener
     }
 
     /**
+     * A checkbox is activated, if the request contains its configured value ("properties.value", "1" by default
+     * in EXT:form).
+     *
      * @param array<string, mixed> $requestArguments
      */
-    private function isCheckboxElementActivated(string $identifier, array $requestArguments): bool
+    private function isCheckboxElementActivated(FormElementInterface $checkbox, array $requestArguments): bool
     {
-        return $this->getArgument($identifier, $requestArguments) === '1';
+        $configuredValue = $checkbox->getProperties()['value'] ?? '1';
+        $expectedValue = is_scalar($configuredValue) ? (string)$configuredValue : '1';
+        $submittedValue = $this->getArgument($checkbox->getIdentifier(), $requestArguments);
+
+        return is_scalar($submittedValue) && (string)$submittedValue === $expectedValue;
     }
 
     /**

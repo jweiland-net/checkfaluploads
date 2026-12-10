@@ -23,7 +23,7 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
  */
 class FalUploadServiceTest extends FunctionalTestCase
 {
-    protected FalUploadService $subject;
+    private FalUploadService $subject;
 
     protected array $coreExtensionsToLoad = [
         'filelist',

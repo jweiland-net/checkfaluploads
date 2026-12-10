@@ -31,6 +31,12 @@ Version 7.0.0
 *   [BUGFIX] EXT:form: If several upload rights checkboxes reference the same upload, skip disabled ones and use
     the first enabled checkbox
 *   [BUGFIX] EXT:form: Check every PSR-7 UploadedFileInterface implementation, not only the core UploadedFile
+*   [BUGFIX] EXT:form: Accept an upload rights checkbox with a custom ``value`` property. Only the value ``1`` was
+    accepted before
+*   [BUGFIX] File List drag & drop: The first drop after confirming the upload rights uploaded nothing, as the
+    browser had already emptied the files of the original drop. The files are copied before the rights modal opens
+*   [TASK] The DragUploader rights check only watches the body of the element browser for new upload buttons instead
+    of every DOM change of the page
 *   [TASK] EXT:form: Document that the upload rights checkbox must be on the same form page as its file upload
 *   [TASK] Move the inspection of EXT:form upload values to FileUploadValueService and add unit tests
 *   [BUGFIX] EXT:form: Resolve the upload rights checkbox of an identifier with dots (e.g. ``rights.image``) the

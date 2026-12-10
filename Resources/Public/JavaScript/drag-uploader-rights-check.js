@@ -47,15 +47,29 @@ const relabelTriggersIn = (node) => {
   node.querySelectorAll(UPLOAD_TRIGGER_SELECTOR).forEach(relabelTrigger);
 };
 
+// Browsers empty the DataTransfer of a real drop as soon as the drop event is finished. So the files
+// are copied while the event is still running, and the replayed drop gets a new DataTransfer with them.
+const copyDataTransfer = (dataTransfer) => {
+  const copy = new DataTransfer();
+  Array.from(dataTransfer?.files ?? []).forEach((file) => copy.items.add(file));
+  return copy;
+};
+
 // No early return if the page has no DragUploader yet: DragUploader initializes dropzones that
 // are added later (e.g. the "New File" dialog swaps its body via AJAX when the user opens another
 // folder, and only renders a dropzone for writable folders). The click/drop listeners below are
 // delegated to the document, so they also cover dropzones and triggers added after page load.
 DocumentService.ready().then(() => {
   document.querySelectorAll(UPLOAD_TRIGGER_SELECTOR).forEach(relabelTrigger);
-  new MutationObserver((mutations) => {
-    mutations.forEach((mutation) => mutation.addedNodes.forEach(relabelTriggersIn));
-  }).observe(document.body, { childList: true, subtree: true });
+
+  // Upload triggers are only added later inside the element browser ("New File" dialog), whose body
+  // is swapped via AJAX. Watch only that container instead of every DOM change of the page.
+  const elementBrowserBody = document.querySelector('.element-browser-body');
+  if (elementBrowserBody !== null) {
+    new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => mutation.addedNodes.forEach(relabelTriggersIn));
+    }).observe(elementBrowserBody, { childList: true, subtree: true });
+  }
 
   patchFileProcessRequests(() => rightsConfirmed);
 
@@ -88,7 +102,8 @@ DocumentService.ready().then(() => {
     }
     event.preventDefault();
     event.stopPropagation();
-    const { dataTransfer, target } = event;
+    const { target } = event;
+    const dataTransfer = copyDataTransfer(event.dataTransfer);
     openRightsModal(() => {
       rightsConfirmed = true;
       target.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer }));

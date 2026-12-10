@@ -34,9 +34,9 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
  */
 class RequireUploadRightsEventListenerTest extends FunctionalTestCase
 {
-    protected FormRuntime $formRuntimeMock;
+    private FormRuntime $formRuntimeMock;
 
-    protected RequireUploadRightsEventListener $subject;
+    private RequireUploadRightsEventListener $subject;
 
     /**
      * Core extensions to load.
@@ -870,6 +870,35 @@ class RequireUploadRightsEventListenerTest extends FunctionalTestCase
         );
     }
 
+    #[Test]
+    public function invokeWithActivatedCheckboxOfCustomValueWillReturnOriginalValue(): void
+    {
+        $uploadedFile = $this->createUploadedFileStub(UPLOAD_ERR_OK);
+
+        self::assertSame(
+            $uploadedFile,
+            $this->dispatchEvent(
+                $this->formRuntimeMock,
+                $this->createFileUploadWithRightsCheckbox(false, 'CheckboxIdentifier', true, true, 'yes'),
+                $uploadedFile,
+                ['CheckboxIdentifier' => 'yes'],
+            ),
+        );
+    }
+
+    #[Test]
+    public function invokeWithOtherValueThanCustomCheckboxValueWillAddNotEmptyValidator(): void
+    {
+        self::assertNull(
+            $this->dispatchEvent(
+                $this->formRuntimeMock,
+                $this->createFileUploadWithRightsCheckbox(true, 'CheckboxIdentifier', true, true, 'yes'),
+                $this->createUploadedFileStub(UPLOAD_ERR_OK),
+                ['CheckboxIdentifier' => '1'],
+            ),
+        );
+    }
+
     private function createUploadedFileStub(int $error): UploadedFile
     {
         $uploadedFile = self::createStub(UploadedFile::class);
@@ -888,7 +917,16 @@ class RequireUploadRightsEventListenerTest extends FunctionalTestCase
         string $checkboxIdentifier = 'CheckboxIdentifier',
         bool $checkboxEnabled = true,
         bool $checkboxParentEnabled = true,
+        ?string $checkboxValue = null,
     ): FileUpload {
+        $checkboxProperties = [
+            'checkboxType' => 'uploadRights',
+            'referenceUploadIdentifier' => 'FileUploadIdentifier',
+        ];
+        if ($checkboxValue !== null) {
+            $checkboxProperties['value'] = $checkboxValue;
+        }
+
         $checkboxParentStub = self::createStub(Section::class);
         $checkboxParentStub
             ->method('isEnabled')
@@ -900,10 +938,7 @@ class RequireUploadRightsEventListenerTest extends FunctionalTestCase
             ->willReturn('Checkbox');
         $checkboxFormElementMock
             ->method('getProperties')
-            ->willReturn([
-                'checkboxType' => 'uploadRights',
-                'referenceUploadIdentifier' => 'FileUploadIdentifier',
-            ]);
+            ->willReturn($checkboxProperties);
         $checkboxFormElementMock
             ->method('getIdentifier')
             ->willReturn($checkboxIdentifier);

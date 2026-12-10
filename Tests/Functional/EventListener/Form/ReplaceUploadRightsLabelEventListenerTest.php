@@ -31,9 +31,9 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
  */
 class ReplaceUploadRightsLabelEventListenerTest extends FunctionalTestCase
 {
-    protected ExtConf $extConf;
+    private ExtConf $extConf;
 
-    protected ReplaceUploadRightsLabelEventListener $subject;
+    private ReplaceUploadRightsLabelEventListener $subject;
 
     /**
      * Core extensions to load.
