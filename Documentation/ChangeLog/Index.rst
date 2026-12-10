@@ -26,6 +26,9 @@ Version 7.0.0
 *   [BUGFIX] Require the upload rights checkbox in the "Replace file" modal of the TYPO3 14 File List
     module and the file tree context menu. Without it, every file replacement was rejected. Controlled by the
     setting ``checkDragUploaderUploadRights``
+*   [BUGFIX] Require the upload rights confirmation in the "New File" dialog of the TYPO3 14 File List module.
+    TYPO3 14 moved the upload button of the File List module into this dialog. Without the confirmation,
+    every upload from it was rejected. Controlled by the setting ``checkDragUploaderUploadRights``
 *   [TASK] BREAKING: Remove the File List template overrides ``Resources/Private/OverwriteFilelist/`` and
     ``Configuration/page.tsconfig`` (``templates.typo3/cms-filelist.1693573969``). The overridden templates do not
     exist in TYPO3 14 anymore. Integrators extending these templates must drop their overrides

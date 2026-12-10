@@ -20,6 +20,7 @@ use TYPO3\CMS\Backend\Module\ModuleInterface;
 use TYPO3\CMS\Backend\Routing\Route;
 use TYPO3\CMS\Core\Page\PageRenderer;
 use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
+use TYPO3\CMS\Filelist\ElementBrowser\CreateFileBrowser;
 
 /**
  * Loads the JS module which extends the backend DragUploader with a "user has rights" check.
@@ -35,10 +36,18 @@ use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
  * With no PSR-14 event available in this area of the File List module either, a middleware
  * hooking into the request is the only way left to load the JS module for this one route,
  * without XClassing the core FileListController.
+ *
+ * Since TYPO3 14 the File List module has no upload button in its doc header anymore: its
+ * "New File" button opens the element browser in the "create_file" mode (CreateFileBrowser),
+ * which renders a DragUploader with its own "Select & upload files" trigger. That dialog posts
+ * to the same "file_process" AJAX route as the File List module, so the same JS module and the
+ * same switch apply to it.
  */
 final readonly class DragUploaderRightsCheckMiddleware implements MiddlewareInterface
 {
     private const MODULE_IDENTIFIER = 'media_management';
+
+    private const ELEMENT_BROWSER_ROUTE_IDENTIFIER = 'wizard_element_browser';
 
     public function __construct(
         private PageRenderer $pageRenderer,
@@ -51,9 +60,7 @@ final readonly class DragUploaderRightsCheckMiddleware implements MiddlewareInte
             return $handler->handle($request);
         }
 
-        $route = $request->getAttribute('route');
-        $module = $route instanceof Route ? $route->getOption('module') : null;
-        if ($module instanceof ModuleInterface && $module->getIdentifier() === self::MODULE_IDENTIFIER) {
+        if ($this->isFileListModule($request) || $this->isCreateFileElementBrowser($request)) {
             $this->pageRenderer->loadJavaScriptModule('@jweiland/checkfaluploads/drag-uploader-rights-check.js');
             $this->pageRenderer->addInlineLanguageLabelArray([
                 'checkfaluploads.dragUploader.fileRights.title' => $this->extConf->getLabelForUserRights(),
@@ -71,5 +78,23 @@ final readonly class DragUploaderRightsCheckMiddleware implements MiddlewareInte
         }
 
         return $handler->handle($request);
+    }
+
+    private function isFileListModule(ServerRequestInterface $request): bool
+    {
+        $route = $request->getAttribute('route');
+        $module = $route instanceof Route ? $route->getOption('module') : null;
+
+        return $module instanceof ModuleInterface && $module->getIdentifier() === self::MODULE_IDENTIFIER;
+    }
+
+    private function isCreateFileElementBrowser(ServerRequestInterface $request): bool
+    {
+        $route = $request->getAttribute('route');
+        if (!$route instanceof Route || $route->getOption('_identifier') !== self::ELEMENT_BROWSER_ROUTE_IDENTIFIER) {
+            return false;
+        }
+
+        return ($request->getQueryParams()['mode'] ?? '') === CreateFileBrowser::IDENTIFIER;
     }
 }

@@ -89,6 +89,65 @@ class DragUploaderRightsCheckMiddlewareTest extends FunctionalTestCase
         $subject->process($request, $this->createRequestHandler());
     }
 
+    #[Test]
+    public function processLoadsJavaScriptModuleForCreateFileElementBrowserWhenEnabled(): void
+    {
+        $pageRenderer = $this->createMock(PageRenderer::class);
+        $pageRenderer
+            ->expects($this->once())
+            ->method('loadJavaScriptModule')
+            ->with('@jweiland/checkfaluploads/drag-uploader-rights-check.js');
+        $pageRenderer
+            ->expects($this->once())
+            ->method('addInlineLanguageLabelArray')
+            ->with(self::arrayHasKey('checkfaluploads.dragUploader.modalConfirm'));
+
+        $subject = new DragUploaderRightsCheckMiddleware(
+            $pageRenderer,
+            new ExtConf(),
+        );
+
+        $subject->process($this->createRequestForElementBrowser('create_file'), $this->createRequestHandler());
+    }
+
+    #[Test]
+    public function processSkipsLoadingJavaScriptModuleForCreateFileElementBrowserWhenDisabled(): void
+    {
+        $pageRenderer = $this->createMock(PageRenderer::class);
+        $pageRenderer->expects($this->never())->method('loadJavaScriptModule');
+
+        $subject = new DragUploaderRightsCheckMiddleware(
+            $pageRenderer,
+            new ExtConf(checkDragUploaderUploadRights: false),
+        );
+
+        $subject->process($this->createRequestForElementBrowser('create_file'), $this->createRequestHandler());
+    }
+
+    #[Test]
+    public function processSkipsLoadingJavaScriptModuleForFileElementBrowser(): void
+    {
+        $pageRenderer = $this->createMock(PageRenderer::class);
+        $pageRenderer->expects($this->never())->method('loadJavaScriptModule');
+
+        $subject = new DragUploaderRightsCheckMiddleware(
+            $pageRenderer,
+            new ExtConf(),
+        );
+
+        $subject->process($this->createRequestForElementBrowser('file'), $this->createRequestHandler());
+    }
+
+    private function createRequestForElementBrowser(string $mode): ServerRequestInterface
+    {
+        return (new ServerRequest())
+            ->withQueryParams(['mode' => $mode])
+            ->withAttribute(
+                'route',
+                new Route('/some/path', ['_identifier' => 'wizard_element_browser']),
+            );
+    }
+
     private function createRequestForMediaManagementModule(): ServerRequestInterface
     {
         $module = self::createStub(ModuleInterface::class);
