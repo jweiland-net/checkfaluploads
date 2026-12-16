@@ -25,7 +25,6 @@
 
 const REPLACE_FORM_SELECTOR = 'form#file-list-replace-form';
 const CHECKBOX_ID = 'checkfaluploads-replace-user-has-rights';
-const FALLBACK_LABEL = 'I confirm that I have the rights to use the uploaded file.';
 
 const buildRightsCheckbox = () => {
   const wrapper = document.createElement('div');
@@ -42,7 +41,7 @@ const buildRightsCheckbox = () => {
   const label = document.createElement('label');
   label.htmlFor = CHECKBOX_ID;
   label.classList.add('form-check-label');
-  label.textContent = globalThis.TYPO3?.lang?.['checkfaluploads.dragUploader.fileRights.title'] || FALLBACK_LABEL;
+  label.textContent = globalThis.TYPO3?.lang?.['checkfaluploads.dragUploader.fileRights.title'] || '';
 
   wrapper.append(checkbox, label);
   return wrapper;

@@ -50,15 +50,15 @@ final readonly class ExtConf
 
         // Overwrite default extension settings with values from EXT_CONF
         try {
+            // Without a $path, get() returns the extension's whole configuration array or throws
+            /** @var array<string, bool|string> $configuredSettings */
             $configuredSettings = $extensionConfiguration->get(self::EXT_KEY);
-            if (is_array($configuredSettings)) {
-                $extensionSettings = array_merge($extensionSettings, $configuredSettings);
-            }
+            $extensionSettings = array_merge($extensionSettings, $configuredSettings);
         } catch (ExtensionConfigurationExtensionNotConfiguredException|ExtensionConfigurationPathDoesNotExistException) {
         }
 
         return new self(
-            owner: is_scalar($extensionSettings['owner']) ? trim((string)$extensionSettings['owner']) : '',
+            owner: trim((string)$extensionSettings['owner']),
             checkDragUploaderUploadRights: (bool)$extensionSettings['checkDragUploaderUploadRights'],
             checkElementBrowserUploadRights: (bool)$extensionSettings['checkElementBrowserUploadRights'],
             storeBackendUploaderUserId: (bool)$extensionSettings['storeBackendUploaderUserId'],
@@ -108,12 +108,16 @@ final readonly class ExtConf
             $langKey = 'frontend.imageUserRights';
         }
 
-        return LocalizationUtility::translate(
+        // translate() returns null only for an empty key, and $langKey is never empty
+        /** @var string $label */
+        $label = LocalizationUtility::translate(
             $langKey,
             self::EXT_KEY,
             [
                 0 => $this->getOwner(),
             ],
-        ) ?? '';
+        );
+
+        return $label;
     }
 }
