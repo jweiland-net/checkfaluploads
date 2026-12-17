@@ -50,10 +50,10 @@ final readonly class ExtConf
 
         // Overwrite default extension settings with values from EXT_CONF
         try {
-            $extensionSettings = array_merge(
-                $extensionSettings,
-                $extensionConfiguration->get(self::EXT_KEY),
-            );
+            // Without a $path, get() returns the extension's whole configuration array or throws
+            /** @var array<string, bool|string> $configuredSettings */
+            $configuredSettings = $extensionConfiguration->get(self::EXT_KEY);
+            $extensionSettings = array_merge($extensionSettings, $configuredSettings);
         } catch (ExtensionConfigurationExtensionNotConfiguredException|ExtensionConfigurationPathDoesNotExistException) {
         }
 
@@ -108,12 +108,16 @@ final readonly class ExtConf
             $langKey = 'frontend.imageUserRights';
         }
 
-        return LocalizationUtility::translate(
+        // translate() returns null only for an empty key, and $langKey is never empty
+        /** @var string $label */
+        $label = LocalizationUtility::translate(
             $langKey,
             self::EXT_KEY,
             [
                 0 => $this->getOwner(),
             ],
         );
+
+        return $label;
     }
 }

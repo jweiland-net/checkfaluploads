@@ -40,7 +40,7 @@ final readonly class AddUserToFalRecordOnUpdateEventListener
     {
         $fields = [];
         if ($this->isBackendRequest() && $this->extConf->isStoreBackendUploaderUserIdEnabled()) {
-            $fields['cruser_id'] = (int)$this->getBackendUserAuthentication()->user['uid'];
+            $fields['cruser_id'] = (int)($this->getBackendUserAuthentication()?->user['uid'] ?? 0);
         } elseif ($this->isFrontendRequest() && $this->extConf->isStoreFrontendUploaderUserIdEnabled()) {
             $fields['fe_cruser_id'] = $this->getFrontendUserId();
         } else {
@@ -59,6 +59,8 @@ final readonly class AddUserToFalRecordOnUpdateEventListener
 
     public function getFrontendUserId(): int
     {
-        return $this->context->getPropertyFromAspect('frontend.user', 'id', '');
+        $frontendUserId = $this->context->getPropertyFromAspect('frontend.user', 'id', 0);
+
+        return is_numeric($frontendUserId) ? (int)$frontendUserId : 0;
     }
 }

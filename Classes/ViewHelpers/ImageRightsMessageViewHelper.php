@@ -48,14 +48,15 @@ final class ImageRightsMessageViewHelper extends AbstractViewHelper
      */
     public function render(): string
     {
-        $arguments = $this->arguments;
+        $languageKey = $this->arguments['languageKey'];
+        $extensionName = $this->arguments['extensionName'];
 
         return LocalizationUtility::translate(
-            $arguments['languageKey'],
-            $arguments['extensionName'],
+            is_string($languageKey) ? $languageKey : '',
+            is_string($extensionName) ? $extensionName : null,
             [
                 0 => $this->extConf->getOwner(),
             ],
-        );
+        ) ?? '';
     }
 }

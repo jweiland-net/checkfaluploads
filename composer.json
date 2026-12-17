@@ -27,20 +27,29 @@
 		"source": "https://github.com/jweiland-net/checkfaluploads"
 	},
 	"require": {
-		"typo3/cms-core": "^13.4",
-		"typo3/cms-filelist": "^13.4"
+		"php": ">=8.2 <8.6",
+		"typo3/cms-backend": "^14.3",
+		"typo3/cms-core": "^14.3",
+		"typo3/cms-extbase": "^14.3",
+		"typo3/cms-filelist": "^14.3",
+		"typo3/cms-fluid": "^14.3"
 	},
 	"require-dev": {
 		"ergebnis/composer-normalize": "^2.44",
 		"friendsofphp/php-cs-fixer": "^3.14",
-		"phpstan/phpstan": "^1.10",
+		"phpstan/phpstan": "^2.1",
+		"phpstan/phpstan-phpunit": "^2.0",
 		"roave/security-advisories": "dev-latest",
-		"typo3/cms-form": "^13.4",
+		"saschaegerer/phpstan-typo3": "^3.1",
+		"typo3/cms-form": "^14.3",
 		"typo3/coding-standards": "^0.8",
-		"typo3/testing-framework": "^9.0.1"
+		"typo3/testing-framework": "^9.7"
 	},
 	"replace": {
 		"typo3-ter/checkfaluploads": "self.version"
+	},
+	"suggest": {
+		"typo3/cms-form": "Require the upload rights checkbox in EXT:form file upload elements"
 	},
 	"autoload": {
 		"psr-4": {
@@ -63,8 +72,11 @@
 	},
 	"extra": {
 		"typo3/cms": {
-			"app-dir": ".Build",
+			"Package": {
+				"providesPackages": {}
+			},
 			"extension-key": "checkfaluploads",
+			"version": "7.0.0",
 			"web-dir": ".Build/public"
 		}
 	}

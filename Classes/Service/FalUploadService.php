@@ -23,6 +23,9 @@ use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
  */
 final readonly class FalUploadService
 {
+    /**
+     * @param array<mixed>|null $rightsConfiguration
+     */
     public function checkFile(
         UploadedFile $uploadedFile,
         ?array $rightsConfiguration,
@@ -33,10 +36,10 @@ final readonly class FalUploadService
         // Check if the file has an upload error
         if ($uploadedFile->getError() !== UPLOAD_ERR_OK) {
             return new Error(
-                LocalizationUtility::translate(
+                (LocalizationUtility::translate(
                     'error.uploadFile.invalidFile',
                     $extensionName,
-                ) . ': ' . $this->getUploadErrorMessage($uploadedFile->getError()),
+                ) ?? '') . ': ' . $this->getUploadErrorMessage($uploadedFile->getError()),
                 1604050226,
             );
         }
@@ -44,7 +47,7 @@ final readonly class FalUploadService
         // Check if the uploaded file has content (i.e., is not empty)
         if ($uploadedFile->getSize() === 0) {
             return new Error(
-                LocalizationUtility::translate('error.uploadFile.emptyFile', $extensionName),
+                LocalizationUtility::translate('error.uploadFile.emptyFile', $extensionName) ?? '',
                 1604050227,
             );
         }
@@ -52,7 +55,7 @@ final readonly class FalUploadService
         // Check the rightsConfigurations set for the field or not
         if (!isset($rightsConfiguration[$fieldName]) || $rightsConfiguration[$fieldName] === '' || $rightsConfiguration[$fieldName] === 0) {
             return new Error(
-                LocalizationUtility::translate($langKey, $extensionName),
+                LocalizationUtility::translate($langKey, $extensionName) ?? '',
                 1604050225,
             );
         }

@@ -23,7 +23,11 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
  */
 class MessageHelperTest extends FunctionalTestCase
 {
-    protected MessageHelper $subject;
+    private MessageHelper $subject;
+
+    protected array $coreExtensionsToLoad = [
+        'filelist',
+    ];
 
     protected array $testExtensionsToLoad = [
         'jweiland/checkfaluploads',

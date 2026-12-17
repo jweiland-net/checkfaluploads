@@ -40,6 +40,8 @@ trait ApplicationContextTrait
 
     private function getTypo3Request(): ?ServerRequestInterface
     {
-        return $GLOBALS['TYPO3_REQUEST'] ?? null;
+        $request = $GLOBALS['TYPO3_REQUEST'] ?? null;
+
+        return $request instanceof ServerRequestInterface ? $request : null;
     }
 }

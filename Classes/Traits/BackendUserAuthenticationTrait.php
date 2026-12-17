@@ -15,8 +15,10 @@ use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
 
 trait BackendUserAuthenticationTrait
 {
-    private function getBackendUserAuthentication(): BackendUserAuthentication
+    private function getBackendUserAuthentication(): ?BackendUserAuthentication
     {
-        return $GLOBALS['BE_USER'];
+        $backendUser = $GLOBALS['BE_USER'] ?? null;
+
+        return $backendUser instanceof BackendUserAuthentication ? $backendUser : null;
     }
 }
